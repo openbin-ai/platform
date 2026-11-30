@@ -78,14 +78,14 @@ public class NotificationService {
     }
 
     /**
-     * Confirmation to a (possibly anonymous) abuse reporter. No prefs lookup
-     * because the reporter may not be a registered user — we use the email
-     * they typed into the form. Skipped entirely when they didn't supply one.
+     * Confirmation to an abuse reporter, at their account email. Never to an
+     * address typed into a form: mailing those let anyone aim our sender at
+     * a stranger.
      */
-    public void notifyAbuseReceived(String reporterEmail, UUID reportId, String reportTitle) {
-        if (reporterEmail == null || reporterEmail.isBlank()) return;
+    public void notifyAbuseReceived(User reporter, UUID reportId) {
+        if (reporter == null || !hasEmail(reporter)) return;
         safeSend("abuse-confirmation", () ->
-                email.sendAbuseReportConfirmation(reporterEmail, reportId, reportTitle));
+                email.sendAbuseReportConfirmation(reporter.getEmail(), reportId));
     }
 
     /**

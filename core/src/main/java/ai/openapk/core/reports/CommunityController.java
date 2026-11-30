@@ -12,11 +12,14 @@ import ai.openapk.core.social.dto.CommentResponse;
 import ai.openapk.core.social.dto.ProfileResponse;
 import ai.openapk.core.social.dto.SocialUserSummary;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
@@ -49,13 +53,16 @@ public class CommunityController {
     private final SocialService social;
     private final CommentsService comments;
     private final CurrentUserService currentUser;
+    private final boolean selfHosted;
 
     public CommunityController(CommunityService service, SocialService social,
-                               CommentsService comments, CurrentUserService currentUser) {
+                               CommentsService comments, CurrentUserService currentUser,
+                               @Value("${openapk.web.self-hosted:false}") boolean selfHosted) {
         this.service = service;
         this.social = social;
         this.comments = comments;
         this.currentUser = currentUser;
+        this.selfHosted = selfHosted;
     }
 
     /**
@@ -174,15 +181,35 @@ public class CommunityController {
     }
 
     /**
-     * Anonymous abuse-report flagging. Emails the configured admin via
-     * SES (or logs and returns in dev). Always 204 — we don't leak
-     * whether the email actually went out, both as a courtesy to ops
-     * and to avoid handing a malicious flagger a reliable probe.
+     * Abuse-report flagging. Requires an account (enforced in
+     * {@code SecurityConfig}) whose email is verified: the flag emails the
+     * operator, and a verified account is what makes a flood of them cost
+     * something and be bannable. Self-hosted installs often run without
+     * email verification, so the verified check is skipped there.
+     *
+     * <p>Always 204 once past those gates — we don't leak whether the email
+     * actually went out (or was throttled), both as a courtesy to ops and to
+     * avoid handing a malicious flagger a reliable probe.
      */
     @PostMapping("/reports/{id}/abuse")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void abuse(@PathVariable("id") UUID id, @Valid @RequestBody AbuseReportRequest req) {
-        service.reportAbuse(id, req);
+    public void abuse(@PathVariable("id") UUID id, @Valid @RequestBody AbuseReportRequest req,
+                      @AuthenticationPrincipal Jwt jwt) {
+        if (!emailVerifiedEnough(jwt, selfHosted)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "verify your email address before reporting content");
+        }
+        service.reportAbuse(id, req, currentUser.current());
+    }
+
+    /**
+     * Keycloak stamps {@code email_verified} on every token. Only an explicit
+     * {@code false} is refused: a realm whose tokens omit the claim has made
+     * its own arrangements, and refusing there would lock everyone out.
+     */
+    static boolean emailVerifiedEnough(Jwt jwt, boolean selfHosted) {
+        if (selfHosted) return true;
+        return !Boolean.FALSE.equals(jwt.getClaimAsBoolean("email_verified"));
     }
 
     /**

@@ -5,10 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Anonymous "report abuse" payload. We accept an optional reporter email
- * so we can follow up if needed, but never require it — anonymous flags
- * are still useful. Reason text is capped so the SES email body is
- * bounded.
+ * "Report abuse" payload. Reason text is capped so the SES email body is
+ * bounded. {@code reporterEmail} is IGNORED: flagging now requires an
+ * account and the reporter is taken from the token. The field stays so web
+ * clients built before that change, which still send it, don't 400.
  */
 public record AbuseReportRequest(
         @NotBlank @Size(max = 2000, message = "reason too long") String reason,

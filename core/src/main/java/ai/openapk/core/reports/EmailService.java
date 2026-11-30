@@ -42,34 +42,52 @@ public class EmailService {
     }
 
     /**
-     * Send the abuse-report email. Body is plain text; we don't compose
-     * HTML because abuse reports go to a human inbox where plain text is
-     * just as readable and avoids inadvertently rendering whatever the
-     * reporter pasted into the reason field.
+     * Send the abuse-report email to the operator. Plain text only.
+     *
+     * <p>Everything users wrote (the report title is the flagged author's,
+     * the reason is the flagger's, and the two can be the same person) is
+     * hostile input aimed at whoever reads this inbox:
+     * it has carried sign-in links dressed up as product notices. So none of
+     * it goes in the subject, and in the body every link is defanged so the
+     * mail client cannot make it clickable. The only live link is ours, built
+     * from the report id.
+     *
+     * @param reporterId    the flagging account, for a ban if it is abusive
+     * @param reporterEmail that account's email
      */
-    public void sendAbuseReport(UUID reportId, String reportTitle, String reason, String reporterEmail) {
+    public void sendAbuseReport(UUID reportId, String reportTitle, String reason,
+                                UUID reporterId, String reporterEmail) {
         if (!isConfigured()) {
             log.info("[email] abuse-report SKIPPED (no SES config) report={} reporter={} reason={}",
-                    reportId, reporterEmail == null ? "anonymous" : reporterEmail,
+                    reportId, reporterId,
                     truncate(reason, 200));
             return;
         }
-        String subject = "[abuse] community report flagged: " + safe(reportTitle, 120);
+        String subject = "[abuse] community report flagged (" + reportId.toString().substring(0, 8) + ")";
+        String reporter = (reporterEmail == null || reporterEmail.isBlank() ? "(no email)" : reporterEmail)
+                + " (account " + reporterId + ")";
         String body = """
                 A community report has been flagged.
 
                 Report ID: %s
-                Title: %s
-
+                View it: %s
                 Reporter: %s
+
+                Everything below was typed by users and is untrusted. Links in
+                it are deliberately broken ("[.]", "[://]"). Do not repair and
+                open them, and do not approve any sign-in or device code they
+                ask for: OpenBin never sends those through abuse reports.
+
+                Title: %s
 
                 Reason:
                 %s
                 """.formatted(
                 reportId,
-                safe(reportTitle, 200),
-                reporterEmail == null || reporterEmail.isBlank() ? "(anonymous)" : reporterEmail,
-                safe(reason, 2000)
+                web.openbinUrl().replaceAll("/+$", "") + "/community/reports/" + reportId,
+                reporter,
+                defang(reportTitle, 200).replace('\n', ' '),
+                defang(reason, 2000)
         );
         try {
             sesClient().sendEmail(SendEmailRequest.builder()
@@ -87,10 +105,27 @@ public class EmailService {
             log.info("[email] abuse-report SENT report={}", reportId);
         } catch (RuntimeException e) {
             // SES failures are not user-facing — the abuse-report endpoint
-            // still returns 200 so a malicious reporter can't probe outage
+            // still returns 204 so a malicious reporter can't probe outage
             // state. Log loudly for ops.
             log.error("[email] abuse-report FAILED report={}: {}", reportId, e.toString());
         }
+    }
+
+    private static final java.util.regex.Pattern DOT_BETWEEN_WORDS =
+            java.util.regex.Pattern.compile("(?<=[\\p{L}\\p{N}])\\.(?=[\\p{L}\\p{N}])");
+
+    /**
+     * Make user text safe to read in a mail client: drop control characters
+     * (newlines stay, callers flatten them where a single line is needed) and
+     * break anything a client would auto-link, so "https://a.example/x" reads
+     * "https[://]a[.]example/x" and "a.example" reads "a[.]example".
+     */
+    static String defang(String s, int max) {
+        if (s == null) return "";
+        String t = s.replaceAll("[\\p{Cntrl}&&[^\n]]", "").trim();
+        if (t.length() > max) t = t.substring(0, max) + "…";
+        t = t.replace("://", "[://]");
+        return DOT_BETWEEN_WORDS.matcher(t).replaceAll("[.]");
     }
 
     /**
@@ -141,26 +176,27 @@ public class EmailService {
     }
 
     /**
-     * Sends a "we received your abuse report" confirmation to the reporter.
-     * Only fires when the reporter supplied an email (anonymous reporters
-     * get nothing). Kept short so a malicious reporter can't weaponize this
-     * into a spam echo at a victim's inbox.
+     * "We received your abuse report" confirmation. Sent ONLY to the account
+     * email of a signed-in flagger, and carries no user-written text.
+     *
+     * <p>It used to go to whatever address was typed into the anonymous form
+     * and quote the report title. Together that made this endpoint a relay:
+     * publish a report whose title is a lure, flag it with a victim's
+     * address, and the victim receives the lure from our own sender.
      */
-    public void sendAbuseReportConfirmation(String toAddress, UUID reportId, String reportTitle) {
+    public void sendAbuseReportConfirmation(String toAddress, UUID reportId) {
         if (!isConfigured()) {
             log.info("[email] abuse-confirmation SKIPPED (no SES config) to={} report={}", toAddress, reportId);
             return;
         }
         String subject = "Abuse report received";
         String body = """
-                Thanks — we received your abuse report.
-
-                Report flagged: %s
+                Thanks, we received your abuse report.
 
                 A human will review it. We don't reply to every report
                 individually; if action is taken, you may see the content
                 disappear from the community feed.
-                """.formatted(safe(reportTitle, 200));
+                """;
         sendTransactional(toAddress, subject, body, "abuse-confirmation report=" + reportId);
     }
 

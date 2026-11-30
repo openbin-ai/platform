@@ -70,12 +70,14 @@ public class CommunityService {
     private final FollowRepository followRepo;
     private final ReportVoteRepository voteRepo;
     private final ReportContributorService contributors;
+    private final AbuseReportThrottle abuseThrottle;
 
     public CommunityService(ProjectReportRepository reportRepo, ObjectMapper mapper,
                             EmailService email, MediaService mediaService,
                             ai.openapk.core.notifications.NotificationService notifications,
                             CurrentUserService currentUser, FollowRepository followRepo,
-                            ReportVoteRepository voteRepo, ReportContributorService contributors) {
+                            ReportVoteRepository voteRepo, ReportContributorService contributors,
+                            AbuseReportThrottle abuseThrottle) {
         this.reportRepo = reportRepo;
         this.mapper = mapper;
         this.email = email;
@@ -85,6 +87,7 @@ public class CommunityService {
         this.followRepo = followRepo;
         this.voteRepo = voteRepo;
         this.contributors = contributors;
+        this.abuseThrottle = abuseThrottle;
     }
 
     /**
@@ -334,23 +337,31 @@ public class CommunityService {
     }
 
     /**
-     * Anonymous abuse report — emails the configured admin address via SES.
+     * Abuse report — emails the configured admin address via SES. Callers
+     * are signed in (see the controller), and still throttled per account,
+     * per report and globally ({@link AbuseReportThrottle}); a throttled
+     * flag is dropped silently, same 204 as an accepted one, so the limits
+     * cannot be mapped from outside.
      * Doesn't write to the database; for v1 we treat these as transient
      * support tickets (future enhancement: persist with timestamp + status
      * for moderation dashboard).
+     *
+     * @param reporter the signed-in caller
      */
     @Transactional(readOnly = true)
-    public void reportAbuse(UUID reportId, AbuseReportRequest req) {
+    public void reportAbuse(UUID reportId, AbuseReportRequest req, User reporter) {
         ProjectReport report = reportRepo.findById(reportId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "report not found"));
         if (report.getCommunityPublishedAt() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "report not found");
         }
-        email.sendAbuseReport(reportId, report.getTitle(), req.reason(), req.reporterEmail());
-        // Reporter confirmation (only fires if they supplied an email). The
-        // admin notification above always goes out regardless — different
-        // destinations, different content.
-        notifications.notifyAbuseReceived(req.reporterEmail(), reportId, report.getTitle());
+        if (!abuseThrottle.tryAcquire(reportId, reporter.getId().toString())) {
+            log.warn("community: abuse report THROTTLED report={} user={}", reportId, reporter.getId());
+            return;
+        }
+        email.sendAbuseReport(reportId, report.getTitle(), req.reason(), reporter.getId(), reporter.getEmail());
+        // Confirmation to the reporter's own account email.
+        notifications.notifyAbuseReceived(reporter, reportId);
     }
 
     /**

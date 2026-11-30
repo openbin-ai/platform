@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import ReactMarkdown from 'react-markdown'
-import { API_BASE, useApi } from '@shared/api/client'
+import { API_BASE, ApiError, useApi } from '@shared/api/client'
 import type { CommunityReportDetail } from '@shared/api/community'
 import { Gravatar } from '@shared/components/Gravatar'
 import { ContributorByline } from '@shared/components/ContributorByline'
@@ -240,8 +240,8 @@ function AbuseModal({
   api: ReturnType<typeof useApi>
   onClose: () => void
 }) {
+  const auth = useAuth()
   const [reason, setReason] = useState('')
-  const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -253,18 +253,18 @@ function AbuseModal({
     try {
       await api(`/api/community/reports/${reportId}/abuse`, {
         method: 'POST',
-        body: JSON.stringify({
-          reason: reason.trim(),
-          reporterEmail: email.trim() || null,
-        }),
+        body: JSON.stringify({ reason: reason.trim() }),
       })
       setDone(true)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to submit')
+      // 403 = the account's email is not verified yet.
+      setErr(e instanceof ApiError && e.status === 403
+        ? 'Verify your email address first, then try again.'
+        : 'Could not send the report. Try again in a moment.')
     } finally {
       setBusy(false)
     }
-  }, [api, email, reason, reportId])
+  }, [api, reason, reportId])
 
   return (
     <div
@@ -290,6 +290,27 @@ function AbuseModal({
               <button onClick={onClose} className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800">Close</button>
             </div>
           </>
+        ) : !auth.isAuthenticated ? (
+          // Reports need an account: anonymous ones were used to spam and
+          // phish the review inbox. People without an account can email.
+          <>
+            <p className="text-sm text-zinc-300">
+              Sign in to report this submission. No account?{' '}
+              <a href={`mailto:husam@openbin.ai?subject=${encodeURIComponent(`Abuse report: ${reportId}`)}`} className="underline hover:text-zinc-100">
+                Email husam@openbin.ai
+              </a>{' '}
+              and include this page's link.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={onClose} className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Cancel</button>
+              <button
+                onClick={() => void auth.signinRedirect()}
+                className="rounded border border-zinc-600 bg-zinc-800 px-3 py-1 text-xs text-zinc-100 hover:bg-zinc-700"
+              >
+                Sign in
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <textarea
@@ -299,14 +320,6 @@ function AbuseModal({
               rows={4}
               maxLength={2000}
               className="w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email (optional, for follow-up)"
-              maxLength={200}
-              className="mt-2 w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
             />
             {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
             <div className="mt-4 flex justify-end gap-2">

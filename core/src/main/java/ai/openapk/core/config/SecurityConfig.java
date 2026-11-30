@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -35,12 +36,17 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        // Flagging a report emails the operator, so it needs
+                        // an account: anonymous flags were used to flood that
+                        // inbox and to deliver phishing links to it. MUST be
+                        // declared before the /api/community/** permitAll
+                        // below — first match wins.
+                        .requestMatchers(HttpMethod.POST, "/api/community/reports/*/abuse").authenticated()
                         // /community/** is the anonymous-read public feed
-                        // (list + single-report read). Abuse-report POST is
-                        // also anonymous so signed-out readers can flag. All
-                        // mutating community ops (publish/unpublish) live
-                        // under /api/projects/{id}/report/community/** which
-                        // is still authenticated.
+                        // (list + single-report read). All mutating community
+                        // ops (publish/unpublish) live under
+                        // /api/projects/{id}/report/community/** which is
+                        // still authenticated.
                         .requestMatchers("/api/community/**").permitAll()
                         // The public-project CODE view (decompiled functions)
                         // requires an account: anonymous visitors get the
