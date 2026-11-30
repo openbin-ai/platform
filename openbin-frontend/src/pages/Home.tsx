@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '@shared/api/client'
 import { Gravatar } from '@shared/components/Gravatar'
@@ -8,6 +8,8 @@ import { personalFeedPath } from '@shared/api/social'
 import iconUrl from '../assets/icon.png'
 import { ctfApi, timeLeft, type CtfHome } from '@shared/api/ctf'
 import { GettingStarted } from '@shared/components/GettingStarted'
+import { TrySampleLink } from '@shared/components/TrySampleLink'
+import { belongsToApp } from '@shared/api/siblingApps'
 
 // Post-login dashboard. Mirrors openapk-frontend/src/pages/Home.tsx with
 // amber accents and the BIN-flavored community feed. Sections degrade
@@ -19,7 +21,7 @@ type WorkflowStatus = 'NEW' | 'TRIAGING' | 'ANALYZING' | 'DRAFTING_REPORT' | 'PU
 
 type Project = {
   id: string
-  kind: 'APK' | 'BIN'
+  kind: 'APK' | 'BIN' | 'SCRIPT'
   name: string
   originalFilename: string
   sizeBytes: number
@@ -70,19 +72,21 @@ export function Home() {
     (auth.user?.profile?.email as string | undefined) ??
     'researcher'
   const firstName = displayName.split(/[\s@]/)[0]
+  const navigate = useNavigate()
+  const openProject = useCallback((projectId: string) => navigate(`/projects/${projectId}`), [navigate])
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-6 py-8">
       <BrandBanner firstName={firstName} />
       {/* First-run checklist: hides itself once the key and first project
           exist, or when dismissed. */}
-      <GettingStarted app="openbin" Link={Link} accentButton="bg-amber-400 text-black hover:bg-amber-300" />
+      <GettingStarted app="openbin" Link={Link} accentButton="bg-amber-400 text-black hover:bg-amber-300" onOpenProject={openProject} />
       {/* Community is the platform's headline value prop — front-and-center
           here, not buried at the bottom of a grid. The smaller bottom
           CommunityCard that used to live in the grid is gone. */}
       <CommunityHero />
       <CtfCard />
-      <RecentProjects />
+      <RecentProjects onOpenProject={openProject} />
       <UsageCard />
     </div>
   )
@@ -130,7 +134,7 @@ function BrandBanner({ firstName }: { firstName: string }) {
   )
 }
 
-function RecentProjects() {
+function RecentProjects({ onOpenProject }: { onOpenProject: (projectId: string) => void }) {
   const api = useApi()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -140,7 +144,9 @@ function RecentProjects() {
     api<Project[]>('/api/projects')
       .then((rows) => {
         if (cancelled) return
-        const sorted = [...rows].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        // Native and script projects only: Android projects open in OpenAPK.
+        const sorted = rows.filter((p) => belongsToApp(p.kind, 'openbin'))
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
         setProjects(sorted.slice(0, 5))
       })
       .catch((e: Error) => {
@@ -162,6 +168,7 @@ function RecentProjects() {
         <p className="mt-4 text-sm text-zinc-400">
           No projects yet.{' '}
           <Link to="/projects" className="text-amber-400 hover:underline">Upload your first binary</Link>.
+          <TrySampleLink owned={projects} onOpen={onOpenProject} className="text-amber-400 hover:underline disabled:opacity-60" />
         </p>
       )}
       {projects !== null && projects.length > 0 && (

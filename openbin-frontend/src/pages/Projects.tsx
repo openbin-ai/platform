@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { TrySampleLink } from '@shared/components/TrySampleLink'
+import { belongsToApp } from '@shared/api/siblingApps'
+import { OtherAppProjectsNote } from '@shared/components/OtherAppProjectsNote'
 import { ApiError, API_BASE, useApi } from '@shared/api/client'
 import { canEdit, isOwner, type ProjectRole } from '@shared/api/collaborators'
 import { useAuth } from 'react-oidc-context'
@@ -86,6 +89,8 @@ export function Projects() {
   const auth = useAuth()
   const [projects, setProjects] = useState<Project[]>([])
   const [bundles, setBundles] = useState<BundleSummary[]>([])
+  // Android projects on this account; they open in OpenAPK.
+  const [elsewhere, setElsewhere] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [upload, setUpload] = useState<UploadProgress>(null)
@@ -107,7 +112,9 @@ export function Projects() {
         api<Project[]>('/api/projects'),
         api<BundleSummary[]>('/api/bundles'),
       ])
-      setProjects(all.filter((p) => p.kind === 'BIN' || p.kind === 'SCRIPT'))
+      const mine = all.filter((p) => belongsToApp(p.kind, 'openbin'))
+      setProjects(mine)
+      setElsewhere(all.length - mine.length)
       setBundles(bs)
       setError(null)
     } catch (e) {
@@ -257,6 +264,7 @@ export function Projects() {
         <ProjectsTab
           projects={standalone}
           bundles={bundles}
+          elsewhere={elsewhere}
           loading={loading}
           upload={upload}
           dragActive={dragActive}
@@ -286,6 +294,7 @@ export function Projects() {
 function ProjectsTab({
   projects,
   bundles,
+  elsewhere,
   loading,
   upload,
   dragActive,
@@ -303,6 +312,7 @@ function ProjectsTab({
 }: {
   projects: Project[]
   bundles: BundleSummary[]
+  elsewhere: number
   loading: boolean
   upload: UploadProgress
   dragActive: boolean
@@ -318,6 +328,8 @@ function ProjectsTab({
   onCombine: () => void
   onClearSelection: () => void
 }) {
+  const navigate = useNavigate()
+  const openProject = useCallback((projectId: string) => navigate(`/projects/${projectId}`), [navigate])
   // Cloud decompile is sunset — the live upload state still flows in from
   // the parent so we can restore the dropzone in one revert. For now we
   // void-reference the setters so TS's unused-locals check stays happy
@@ -376,7 +388,10 @@ function ProjectsTab({
       {loading ? (
         <p className="text-zinc-500">Loading…</p>
       ) : projects.length === 0 && bundles.length === 0 ? (
-        <p className="text-zinc-500">No projects yet. Upload one above.</p>
+        <p className="text-zinc-500">
+          No projects yet. Upload one above.
+          <TrySampleLink owned={projects} onOpen={openProject} className="text-amber-400 hover:underline disabled:opacity-60" />
+        </p>
       ) : (
         <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40">
           {/* Bundles first — one card per multi-binary sample. */}
@@ -395,6 +410,7 @@ function ProjectsTab({
           ))}
         </ul>
       )}
+      {!loading && <OtherAppProjectsNote otherApp="openapk" count={elsewhere} linkClass="text-amber-400 hover:underline" />}
     </div>
   )
 }

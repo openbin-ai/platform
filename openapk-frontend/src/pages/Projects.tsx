@@ -4,6 +4,8 @@ import { API_BASE, ApiError, useApi } from '../api/client'
 import { canEdit, isOwner, type ProjectRole } from '@shared/api/collaborators'
 import { useAuth } from 'react-oidc-context'
 import { installScriptUrl } from '@shared/config/runtime'
+import { belongsToApp } from '@shared/api/siblingApps'
+import { OtherAppProjectsNote } from '@shared/components/OtherAppProjectsNote'
 
 /**
  * Upload progress state for the dropzone. {@code null} means no upload in
@@ -17,6 +19,7 @@ type WorkflowStatus = 'NEW' | 'TRIAGING' | 'ANALYZING' | 'DRAFTING_REPORT' | 'PU
 
 export type Project = {
   id: string
+  kind: 'APK' | 'BIN' | 'SCRIPT'
   name: string
   description?: string | null
   originalFilename: string
@@ -63,6 +66,8 @@ export function Projects() {
   const api = useApi()
   const auth = useAuth()
   const [projects, setProjects] = useState<Project[]>([])
+  // Projects on this account that belong to OpenBin (native, script).
+  const [elsewhere, setElsewhere] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [upload, setUpload] = useState<UploadProgress>(null)
@@ -72,7 +77,13 @@ export function Projects() {
 
   const refresh = useCallback(async () => {
     try {
-      setProjects(await api<Project[]>('/api/projects'))
+      // The shared backend returns every kind. This app is the Android
+      // surface: BIN and SCRIPT projects open in OpenBin, so they are
+      // counted for the pointer under the list, not listed here.
+      const all = await api<Project[]>('/api/projects')
+      const mine = all.filter((p) => belongsToApp(p.kind, 'openapk'))
+      setProjects(mine)
+      setElsewhere(all.length - mine.length)
       setError(null)
     } catch (e) {
       setError((e as Error).message)
@@ -166,6 +177,7 @@ export function Projects() {
       {tab === 'projects' ? (
         <ProjectsTab
           projects={projects}
+          elsewhere={elsewhere}
           loading={loading}
           upload={upload}
           dragActive={dragActive}
@@ -187,10 +199,11 @@ export function Projects() {
 // =========================================================================
 
 function ProjectsTab({
-  projects, loading, upload, dragActive, setDragActive, fileInputRef,
+  projects, elsewhere, loading, upload, dragActive, setDragActive, fileInputRef,
   onFiles, onDelete, onPatch,
 }: {
   projects: Project[]
+  elsewhere: number
   loading: boolean
   upload: UploadProgress
   dragActive: boolean
@@ -222,6 +235,7 @@ function ProjectsTab({
           ))}
         </ul>
       )}
+      {!loading && <OtherAppProjectsNote otherApp="openbin" count={elsewhere} linkClass="text-purple-300 hover:underline" />}
     </div>
   )
 }

@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { useApi } from '@shared/api/client'
+import { useTrySample, type OwnedProjectRef } from '@shared/api/samples'
+import { belongsToApp } from '@shared/api/siblingApps'
 
 /**
  * First-run checklist for the dashboard. Shows until every step is done or
  * the user dismisses it. Two steps are checked from the server (a saved API
  * key, a first project); the rest are ticked by the user and remembered in
  * localStorage, so the card never nags about something already done.
+ *
+ * When the app passes `onOpenProject` and the deployment has a sample
+ * project, the list leads with "Try a sample project": one click forks it,
+ * so a new user reaches the workspace before installing anything. A fork
+ * does not count as "decompile your first binary".
  *
  * Renders nothing while the two requests are in flight; a failed request
  * only loses the auto-check for that step.
@@ -17,9 +24,11 @@ type Props = {
   Link: LinkComponent
   /** Solid button classes for the app's accent (amber or purple). */
   accentButton: string
+  /** Enables the sample step; called with the forked project's id. */
+  onOpenProject?: (projectId: string) => void
 }
 
-type StepId = 'key' | 'cli' | 'project' | 'docs' | 'community'
+type StepId = 'sample' | 'key' | 'cli' | 'project' | 'docs' | 'community'
 
 type Step = {
   id: StepId
@@ -28,14 +37,20 @@ type Step = {
   to: string
   action: string
   external?: boolean
+  /** Runs instead of following `to`: the step is a button, not a link. */
+  onAction?: () => void
+  busy?: boolean
 }
 
-export function GettingStarted({ app, Link, accentButton }: Props) {
+const noop = () => {}
+
+export function GettingStarted({ app, Link, accentButton, onOpenProject }: Props) {
   const api = useApi()
   const storageKey = `${app}.gettingStarted.v1`
 
   const [hasKey, setHasKey] = useState<boolean | null>(null)
   const [hasProject, setHasProject] = useState<boolean | null>(null)
+  const [owned, setOwned] = useState<OwnedProjectRef[] | null>(null)
   const [manual, setManual] = useState<Record<string, boolean>>(() => readManual(storageKey))
   const [dismissed, setDismissed] = useState<boolean>(() => readManual(storageKey).__dismissed === true)
 
@@ -44,16 +59,39 @@ export function GettingStarted({ app, Link, accentButton }: Props) {
     api<unknown[]>('/api/credentials')
       .then((rows) => { if (!cancelled) setHasKey(rows.length > 0) })
       .catch(() => { if (!cancelled) setHasKey(false) })
-    api<unknown[]>('/api/projects')
-      .then((rows) => { if (!cancelled) setHasProject(rows.length > 0) })
+    api<OwnedProjectRef[]>('/api/projects')
+      .then((rows) => {
+        if (cancelled) return
+        setOwned(rows)
+        // A fork is somebody else's analysis: it must not tick "decompile
+        // your first binary", or the sample would end the onboarding. Nor
+        // does a project that belongs to the other app (shared backend).
+        setHasProject(rows.some((p) => !p.forkedFromId && belongsToApp(p.kind, app)))
+      })
       .catch(() => { if (!cancelled) setHasProject(false) })
     return () => { cancelled = true }
-  }, [api])
+  }, [api, app])
+
+  const trySample = useTrySample(owned, onOpenProject ?? noop)
+  const sample = onOpenProject ? trySample.sample : null
+  const hasSampleFork = trySample.existingForkId !== null
+  const openSample = trySample.open
+  const sampleBusy = trySample.busy
 
   const steps = useMemo<Step[]>(() => {
     const thing = app === 'openapk' ? 'APK' : 'binary'
     const cmd = app === 'openapk' ? 'openbin apk ./app.apk' : 'openbin decompile ./sample.bin'
+    const sampleStep: Step[] = sample ? [{
+      id: 'sample',
+      title: 'Try a sample project',
+      detail: <>No install needed. Opens your own copy of <span className="text-zinc-100">{sample.name}</span> so you can read functions, strings and the call graph right now.</>,
+      to: '',
+      action: sampleBusy ? 'Opening…' : 'Open the sample',
+      onAction: () => { void openSample() },
+      busy: sampleBusy,
+    }] : []
     return [
+      ...sampleStep,
       {
         id: 'key',
         title: 'Add your model key',
@@ -90,13 +128,14 @@ export function GettingStarted({ app, Link, accentButton }: Props) {
         action: 'Browse',
       },
     ]
-  }, [app])
+  }, [app, sample, sampleBusy, openSample])
 
   if (dismissed) return null
   if (hasKey === null || hasProject === null) return null
 
   const done = (id: StepId) =>
-    id === 'key' ? hasKey || manual[id] === true
+    id === 'sample' ? hasSampleFork || manual[id] === true
+    : id === 'key' ? hasKey || manual[id] === true
     : id === 'project' ? hasProject || manual[id] === true
     : manual[id] === true
   const doneCount = steps.filter((s) => done(s.id)).length
@@ -137,7 +176,7 @@ export function GettingStarted({ app, Link, accentButton }: Props) {
       <ol className="mt-5 divide-y divide-zinc-800/80">
         {steps.map((s, i) => {
           const isDone = done(s.id)
-          const auto = (s.id === 'key' && hasKey) || (s.id === 'project' && hasProject)
+          const auto = (s.id === 'key' && hasKey) || (s.id === 'project' && hasProject) || (s.id === 'sample' && hasSampleFork)
           return (
             <li key={s.id} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
               <button
@@ -157,8 +196,21 @@ export function GettingStarted({ app, Link, accentButton }: Props) {
               <div className="min-w-0 flex-1">
                 <p className={`text-sm font-medium ${isDone ? 'text-zinc-500 line-through decoration-zinc-600' : 'text-zinc-100'}`}>{s.title}</p>
                 {!isDone && <p className="mt-0.5 text-sm text-zinc-400">{s.detail}</p>}
+                {!isDone && s.id === 'sample' && trySample.error && (
+                  <p role="alert" className="mt-1 text-sm text-red-400">{trySample.error}</p>
+                )}
               </div>
-              {!isDone && (
+              {!isDone && s.onAction && (
+                <button
+                  type="button"
+                  onClick={s.onAction}
+                  disabled={s.busy}
+                  className={`self-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60 ${accentButton}`}
+                >
+                  {s.action}
+                </button>
+              )}
+              {!isDone && !s.onAction && (
                 <Link
                   to={s.to}
                   onClick={() => { if (s.id === 'docs' || s.id === 'community' || s.id === 'cli') mark(s.id, true) }}

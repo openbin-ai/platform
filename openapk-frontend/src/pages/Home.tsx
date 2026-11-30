@@ -8,6 +8,7 @@ import { personalFeedPath } from '@shared/api/social'
 import iconUrl from '../assets/icon.png'
 import { GettingStarted } from '@shared/components/GettingStarted'
 import type { Project } from './Projects'
+import { belongsToApp } from '@shared/api/siblingApps'
 
 // Post-login dashboard. Three live sections:
 //   1. Recent projects — top 5 of /api/projects, sorted client-side
@@ -122,7 +123,9 @@ function RecentProjects() {
     api<Project[]>('/api/projects')
       .then((rows) => {
         if (cancelled) return
-        const sorted = [...rows].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        // Android projects only: native and script projects open in OpenBin.
+        const sorted = rows.filter((p) => belongsToApp(p.kind, 'openapk'))
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
         setProjects(sorted.slice(0, 5))
       })
       .catch((e: Error) => {

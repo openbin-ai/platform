@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useApi } from '@shared/api/client'
 import { ProjectView } from './ProjectView'
 import { ScriptProjectView } from './ScriptProjectView'
 import { BundleTabBar } from '../components/BundleTabBar'
 import { SampleTabBar } from '../components/SampleTabBar'
+import { SampleGuide } from '@shared/components/SampleGuide'
 
-type ProjectDispatch = { kind: 'APK' | 'BIN' | 'SCRIPT'; bundleId: string | null; name: string; originalFilename: string }
+type ProjectDispatch = { kind: 'APK' | 'BIN' | 'SCRIPT'; bundleId: string | null; name: string; originalFilename: string; forkedFromId?: string | null }
 
 /**
  * Top-level dispatch for {@code /projects/:id}. Loads the project's kind
@@ -25,6 +26,7 @@ export function ProjectViewRoute() {
   const [kind, setKind] = useState<'APK' | 'BIN' | 'SCRIPT' | null>(null)
   const [bundleId, setBundleId] = useState<string | null>(null)
   const [name, setName] = useState('')
+  const [forkedFromId, setForkedFromId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function ProjectViewRoute() {
     // Reset bundle state on id change so navigating between siblings doesn't
     // briefly show the previous project's tab bar.
     setBundleId(null)
+    setForkedFromId(null)
     void (async () => {
       try {
         const p = await api<ProjectDispatch>(`/api/projects/${id}`)
@@ -39,6 +42,7 @@ export function ProjectViewRoute() {
           setKind(p.kind)
           setBundleId(p.bundleId)
           setName(p.originalFilename || p.name)
+          setForkedFromId(p.forkedFromId ?? null)
         }
       } catch (e) {
         if (!cancelled) setError((e as Error).message)
@@ -67,6 +71,8 @@ export function ProjectViewRoute() {
       {kind === 'BIN' && bundleId && (
         <BundleTabBar bundleId={bundleId} currentProjectId={id} />
       )}
+      {/* "What to try" strip: only on the user's copy of a sample project. */}
+      {kind === 'BIN' && <SampleGuide forkedFromId={forkedFromId} Link={Link} />}
       {kind === 'BIN' && (
         // Multi-sample projects: renders only when the project actually has
         // attached samples (self-hides otherwise, like BundleTabBar). The

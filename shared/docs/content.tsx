@@ -150,6 +150,13 @@ export const DOC_SECTIONS: DocSection[] = [
               Decompiling runs on your machine, in a Docker container the CLI manages. Docker Desktop (with
               the WSL 2 backend on Windows) or Docker Engine must be installed and running before step 3.
             </Note>
+            {!isApk(ctx) && (
+              <Note title="Want to look around first?">
+                When the Getting started list on your dashboard shows <strong>Try a sample project</strong>,
+                one click opens your own copy of a public project. Nothing to install, and nothing you
+                change touches the original.
+              </Note>
+            )}
             <Clicks
               items={[
                 <>

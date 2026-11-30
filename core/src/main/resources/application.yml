@@ -291,6 +291,11 @@ openapk:
     # are downloaded from. GitHub releases by default; a self-hosted
     # install serves them itself so air-gapped analysts can still install.
     downloads-base: ${OPENAPK_DOWNLOADS_BASE:https://github.com/openbin-ai/platform/releases/latest/download}
+    # Public BIN projects a new user can fork from the dashboard to try the
+    # workspace before installing the CLI (GET /api/public/samples). Comma
+    # separated project ids. An id that is missing, private or not READY is
+    # skipped, so the hosted default is harmless on a self-hosted install.
+    sample-project-ids: ${OPENAPK_SAMPLE_PROJECT_IDS:15d8e8e0-4ccc-4cfc-8c5a-b3edaf4b6df8}
     # True on self-hosted installs. The web apps use it to swap hosted-only
     # copy (GitHub links, sponsorship notes) for instance-local guidance.
     self-hosted: ${OPENAPK_SELF_HOSTED:false}
