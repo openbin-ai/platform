@@ -12,6 +12,10 @@ type TosState = {
   acceptedAt: string | null
 }
 
+// Quiet retries of the first status fetch before the error screen shows:
+// about 15 seconds in total, enough to ride out a backend task restart.
+const RETRY_DELAYS_MS = [500, 1500, 3000, 4000, 6000]
+
 function isAccepted(s: TosState | null): boolean {
   return !!(s && s.acceptedVersion && s.acceptedVersion === s.currentVersion)
 }
@@ -21,16 +25,21 @@ function isAccepted(s: TosState | null): boolean {
  * mount, hits `GET /api/me/tos`, and either renders `children` (already
  * accepted) or a blocking acceptance modal (not accepted yet).
  *
- * <p>Three failure modes are handled:
+ * <p>Failure handling:
  * <ul>
- *   <li>Network/server error on the status fetch → renders an inline
- *       error with a retry button. We don't fall through to children
- *       because we'd then 412 on every subsequent API call.</li>
+ *   <li>First load fails (API restarting, gateway 503, network blip) →
+ *       retried quietly a few times with backoff, then an inline error
+ *       with a retry button. We don't fall through to children because
+ *       we'd then 412 on every subsequent API call.</li>
+ *   <li>A LATER re-check fails → ignored. Once acceptance is known the
+ *       children stay mounted no matter what the status endpoint does.
+ *       This gate wraps the whole signed-in app, so swapping it for an
+ *       error screen on a transient failure threw the user out of their
+ *       workspace (and lost its state) every time the API hiccupped.</li>
  *   <li>The backend returns 412 on a downstream API call (TOS version
  *       bumped after we initially accepted, or another tab accepted on
  *       our behalf) → callers can manually trigger a re-fetch via the
- *       global event {@code tos:reset}. Implementation kept simple for
- *       v1; full app-wide ApiError interceptor can come later.</li>
+ *       global event {@code tos:reset}.</li>
  *   <li>The user dismisses the modal somehow → impossible; the modal is
  *       a true blocker (no close button, fixed inset-0 backdrop).</li>
  * </ul>
@@ -50,24 +59,56 @@ export function TosGate({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const reload = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const s = await api<TosState>('/api/me/tos')
-      setState(s)
-    } catch (e) {
-      if (e instanceof ApiError) {
-        setError(`Could not load TOS status (HTTP ${e.status}). Try refreshing.`)
-      } else {
-        setError((e as Error).message)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [api])
+  // `api` gets a new identity on every silent token renewal (every few
+  // minutes). Reading it through a ref keeps `reload` stable, so a renewal
+  // does not re-run the status check: the answer cannot change with the
+  // token, and each extra run was another chance to fail.
+  const apiRef = useRef(api)
+  apiRef.current = api
+  const stateRef = useRef<TosState | null>(null)
+  // Bumped per reload so a slow, superseded attempt can't overwrite a newer one.
+  const runRef = useRef(0)
 
-  useEffect(() => { void reload() }, [reload])
+  const reload = useCallback(async () => {
+    const run = ++runRef.current
+    const known = stateRef.current !== null
+    if (!known) setLoading(true)
+    setError(null)
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const s = await apiRef.current<TosState>('/api/me/tos')
+        if (run !== runRef.current) return
+        stateRef.current = s
+        setState(s)
+        setLoading(false)
+        return
+      } catch (e) {
+        if (run !== runRef.current) return
+        // Already past the gate: a failed re-check changes nothing.
+        if (known) return
+        // 4xx will not fix itself by waiting, except 401, which is the
+        // window between an access token expiring and its renewal landing.
+        const status = e instanceof ApiError ? e.status : 0
+        const transient = status === 0 || status === 401 || status >= 500
+        if (transient && attempt < RETRY_DELAYS_MS.length) {
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]))
+          if (run !== runRef.current) return
+          continue
+        }
+        setError(status
+          ? `Could not load TOS status (HTTP ${status}). Try again in a moment.`
+          : 'The API did not respond. Check your connection and try again.')
+        setLoading(false)
+        return
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    void reload()
+    // Unmount cancels any in-flight attempt and its pending retries.
+    return () => { runRef.current++ }
+  }, [reload])
 
   // Listen for `tos:reset` events fired elsewhere in the app when an API
   // call comes back with 412 — re-fetches state so the modal re-appears
@@ -86,7 +127,7 @@ export function TosGate({
     )
   }
 
-  if (error) {
+  if (error && !state) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-950 p-6">
         <div className="max-w-md rounded border border-red-800 bg-red-950/40 p-4 text-sm text-red-200">
@@ -104,7 +145,16 @@ export function TosGate({
   }
 
   if (state && !isAccepted(state)) {
-    return <TosModal state={state} onAccepted={() => void reload()} accent={accent} />
+    // The accept POST succeeded, so record it locally instead of asking the
+    // server again: a failed re-check would leave the modal up forever.
+    const accepted: TosState = { ...state, acceptedVersion: state.currentVersion, acceptedAt: new Date().toISOString() }
+    return (
+      <TosModal
+        state={state}
+        onAccepted={() => { stateRef.current = accepted; setState(accepted) }}
+        accent={accent}
+      />
+    )
   }
 
   return <>{children}</>
