@@ -47,10 +47,14 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: 200MB
-      # CLI APK ingest sends two parts in one request (the APK + the
-      # decompiled tree tar.gz), so the request cap is 2x the file cap.
-      max-request-size: 400MB
+      # CLI APK ingest sends two parts in one request: the APK (up to
+      # 200 MB) and the decompiled tree tar.gz, which runs about 1.5x the
+      # APK. These two caps are sized for that and MUST track
+      # projects/UploadLimits.java (MAX_TREE_BYTES, and tree + APK + slack).
+      # They are deliberately wider than any single file we accept, so every
+      # multipart endpoint also checks its own part sizes in code.
+      max-file-size: 700MB
+      max-request-size: 950MB
       file-size-threshold: 10MB
 
 server:

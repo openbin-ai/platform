@@ -345,13 +345,18 @@ Done! https://app.openbin.ai/projects/8b1e...`}</Pre>
           <>
             <Cmd>openbin apk ./app.apk</Cmd>
             <Pre>{`Decompiling app.apk (14.2 MB) locally with JADX...
-Local decompile finished in 48s. Uploading...
+Local decompile finished in 48s. Uploading 36 MB (app + decompiled output)...
 Done! https://openapk.ai/projects/5c7a...
 This app ships 3 native libraries — open the project's Native tab to decompile them with Ghidra.`}</Pre>
             <P>
               <Code>.xapk</Code> and <Code>.apks</Code> split containers are merged into one project. The APK and the decompiled tree
               are both uploaded, which is what makes the in-browser source tree, search and BINNY work. The only flag is{' '}
               <Code>--image</Code> (or <Code>OPENAPK_JADX_IMAGE</Code>) to use a different jadx-worker image.
+            </P>
+            <P>
+              Apps up to 200 MB are supported. The decompiled output is uploaded alongside the app and is usually
+              larger than it, so a big app can mean several hundred MB of upload. The command checks the size before it
+              starts and tells you if the app is too large.
             </P>
             <H2>Native libraries</H2>
             <P>

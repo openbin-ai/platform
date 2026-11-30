@@ -110,13 +110,18 @@ public class JadxDecompileService {
      * file or directory (symlinks, hardlinks, devices — tar-slip vectors), or
      * whose name contains {@code ..} or starts with {@code /}, rejects the
      * whole archive. JADX output never contains links, so there is no
-     * functionality loss.
+     * functionality loss. It is also bounded: decompressed size and entry
+     * count are capped ({@link UploadLimits}) so an archive built to exhaust
+     * the disk is refused before anything is written.
      */
     public DecompileResult ingestTree(Path tarGz, Path outputDir, Consumer<String> phaseReporter,
                                       UUID userId, UUID projectId) throws IOException {
         Files.createDirectories(outputDir);
 
         phaseReporter.accept("EXTRACTING");
+        // Size first, in-process and with an early exit: tar would happily
+        // decompress a bomb to the end just to list it.
+        UploadLimits.requireUncompressedWithin(tarGz, UploadLimits.MAX_TREE_UNCOMPRESSED_BYTES);
         validateTarMembers(tarGz);
         try (InputStream in = Files.newInputStream(tarGz)) {
             extractTarGz(in, outputDir);
@@ -143,7 +148,12 @@ public class JadxDecompileService {
      * check, with a second name-only pass for traversal.
      */
     private void validateTarMembers(Path tarGz) throws IOException {
-        for (String line : runTarList(tarGz, "-tvzf")) {
+        java.util.List<String> members = runTarList(tarGz, "-tvzf");
+        if (members.size() > UploadLimits.MAX_TREE_ENTRIES) {
+            throw new IOException("decompiled tree archive rejected: more than "
+                    + UploadLimits.MAX_TREE_ENTRIES + " entries");
+        }
+        for (String line : members) {
             if (line.isBlank()) continue;
             char type = line.charAt(0);
             if (type != '-' && type != 'd') {

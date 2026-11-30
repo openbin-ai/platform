@@ -118,6 +118,13 @@ func doUploadAttempt(url, token, apkPath, treePath string) (*ingestResponse, err
 		return nil, retryableError{fmt.Errorf("status=%d body=%s",
 			resp.StatusCode, abbreviate(string(body), 500))}
 	}
+	if resp.StatusCode == http.StatusRequestEntityTooLarge {
+		// An older server caps uploads lower than this CLI's pre-checks, or
+		// something in front of it does. Say what happened instead of "413".
+		return nil, fmt.Errorf("the server refused this upload as too large (413). "+
+			"The app and its decompiled output exceed what this server accepts: %s",
+			abbreviate(string(body), 300))
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("status=%d body=%s", resp.StatusCode, abbreviate(string(body), 800))
 	}

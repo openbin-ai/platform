@@ -15,6 +15,33 @@ import (
 
 var apkImage string
 
+// Server-side upload limits (core: projects/UploadLimits.java). Checked here
+// too so an app that cannot be imported fails in a second, not after a
+// ten-minute local decompile and a long upload.
+const (
+	maxApkBytes  = 200 * 1024 * 1024
+	maxTreeBytes = 700 * 1024 * 1024
+)
+
+// checkApkSize rejects an APK the server would refuse.
+func checkApkSize(size int64) error {
+	if size > maxApkBytes {
+		return fmt.Errorf("this file is %.0f MB; the largest app OpenAPK imports is %d MB",
+			float64(size)/(1024*1024), maxApkBytes/(1024*1024))
+	}
+	return nil
+}
+
+// checkTreeSize rejects a decompiled tree the server would refuse.
+func checkTreeSize(size int64) error {
+	if size > maxTreeBytes {
+		return fmt.Errorf("the decompiled output is %.0f MB compressed; the largest OpenAPK imports is %d MB. "+
+			"This app is too large to import",
+			float64(size)/(1024*1024), maxTreeBytes/(1024*1024))
+	}
+	return nil
+}
+
 var apkCmd = &cobra.Command{
 	Use:   "apk <app.apk|app.xapk>",
 	Short: "Decompile an APK or XAPK locally and upload the result",
@@ -45,6 +72,9 @@ Examples:
 		if info.IsDir() {
 			return errors.New("expected an APK file, got a directory")
 		}
+		if err := checkApkSize(info.Size()); err != nil {
+			return err
+		}
 
 		cfg := loadConfig()
 
@@ -73,8 +103,15 @@ Examples:
 			return err
 		}
 		defer os.Remove(treePath)
-		fmt.Printf("Local decompile finished in %s. Uploading...\n",
-			roundDuration(time.Since(start)))
+		treeMB := 0.0
+		if ti, err := os.Stat(treePath); err == nil {
+			if err := checkTreeSize(ti.Size()); err != nil {
+				return err
+			}
+			treeMB = float64(ti.Size()) / (1024 * 1024)
+		}
+		fmt.Printf("Local decompile finished in %s. Uploading %.0f MB (app + decompiled output)...\n",
+			roundDuration(time.Since(start)), float64(info.Size())/(1024*1024)+treeMB)
 
 		tokenLookup := func() (string, error) {
 			tok, err := ensureValidAccessToken(cfg)

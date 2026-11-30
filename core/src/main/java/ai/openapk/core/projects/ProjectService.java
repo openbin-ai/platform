@@ -214,6 +214,18 @@ public class ProjectService {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "uploaded file is empty");
         }
+        // Explicit caps: the multipart limit is sized for the decompiled tree,
+        // which is larger than any file we accept, so it no longer bounds the
+        // file part by itself. See UploadLimits.
+        if (file.getSize() > UploadLimits.MAX_FILE_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "file is larger than the " + UploadLimits.mb(UploadLimits.MAX_FILE_BYTES) + " limit");
+        }
+        if (decompiledTree != null && decompiledTree.getSize() > UploadLimits.MAX_TREE_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "the decompiled tree is larger than the " + UploadLimits.mb(UploadLimits.MAX_TREE_BYTES)
+                            + " limit; this app is too large to import");
+        }
 
         // Trust an explicit kind from the frontend (openapk.ai vs openbin.ai
         // both go through the same backend, and each declares what it sends).
