@@ -60,7 +60,9 @@ public class SecurityConfig {
                         // ProjectPublicGuard, which 404s private/missing
                         // projects identically (no existence leak). Only READ
                         // endpoints live under it — every write/LLM path stays
-                        // under the authenticated /api/projects/**.
+                        // under the authenticated /api/projects/**. The one
+                        // POST is /api/public/contact (ContactController),
+                        // which touches no project and only mails the operator.
                         .requestMatchers("/api/public/**").permitAll()
                         // /api/tos.md is the markdown body the acceptance
                         // modal renders. Must be readable BEFORE the user
@@ -101,8 +103,17 @@ public class SecurityConfig {
         stats.setAllowedMethods(List.of("GET", "OPTIONS"));
         stats.setAllowedHeaders(List.of("*"));
         stats.setAllowCredentials(false);
+        // The landing's contact form: same named origins, POST only, no
+        // credentials. The JSON content type forces a preflight, so another
+        // site cannot submit the form through a visitor's browser.
+        var contact = new CorsConfiguration();
+        contact.setAllowedOrigins(STATS_ORIGINS);
+        contact.setAllowedMethods(List.of("POST", "OPTIONS"));
+        contact.setAllowedHeaders(List.of("Content-Type"));
+        contact.setAllowCredentials(false);
         var src = new UrlBasedCorsConfigurationSource();
         src.registerCorsConfiguration("/api/public/stats", stats);
+        src.registerCorsConfiguration("/api/public/contact", contact);
         src.registerCorsConfiguration("/**", cfg);
         return src;
     }

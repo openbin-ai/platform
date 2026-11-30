@@ -111,6 +111,64 @@ public class EmailService {
         }
     }
 
+    /**
+     * Forward a message from the landing's contact form to the operator.
+     * The form needs no account, so this is the same inbox the abuse flow
+     * had to be locked down to protect, and the same rules apply: nothing
+     * the sender typed goes in the subject, and every field, the reply
+     * address included, is defanged so the mail client links nothing.
+     *
+     * @return false only when SES rejected the send, so the caller can tell
+     *         the visitor to use another route; an unconfigured dev setup
+     *         logs and returns true.
+     */
+    public boolean sendContactMessage(String topic, String name, String replyTo, String message) {
+        if (!isConfigured()) {
+            log.info("[email] contact SKIPPED (no SES config) topic={} chars={}", topic, message == null ? 0 : message.length());
+            return true;
+        }
+        String subject = "[contact] " + topic + " message from the openbin.ai form";
+        String body = """
+                Someone used the contact form on openbin.ai.
+
+                Everything below was typed by an anonymous visitor and is
+                untrusted. Links and addresses in it are deliberately broken
+                ("[.]", "[://]"). Do not approve any sign-in or device code
+                it asks for: OpenBin never sends those through this form.
+
+                Topic: %s
+                Name: %s
+                Reply to (retype it, "[.]" is "."): %s
+
+                Message:
+                %s
+                """.formatted(
+                topic,
+                defang(name, 120).replace('\n', ' '),
+                defang(replyTo, 200).replace('\n', ' '),
+                defang(message, 5000)
+        );
+        try {
+            sesClient().sendEmail(SendEmailRequest.builder()
+                    .fromEmailAddress(cfg.abuseFrom())
+                    .destination(Destination.builder().toAddresses(cfg.abuseTo()).build())
+                    .content(EmailContent.builder()
+                            .simple(Message.builder()
+                                    .subject(Content.builder().data(subject).build())
+                                    .body(Body.builder()
+                                            .text(Content.builder().data(body).build())
+                                            .build())
+                                    .build())
+                            .build())
+                    .build());
+            log.info("[email] contact SENT topic={}", topic);
+            return true;
+        } catch (RuntimeException e) {
+            log.error("[email] contact FAILED topic={}: {}", topic, e.toString());
+            return false;
+        }
+    }
+
     private static final java.util.regex.Pattern DOT_BETWEEN_WORDS =
             java.util.regex.Pattern.compile("(?<=[\\p{L}\\p{N}])\\.(?=[\\p{L}\\p{N}])");
 

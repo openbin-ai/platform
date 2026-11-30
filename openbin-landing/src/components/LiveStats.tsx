@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Three live numbers from GET /api/public/stats on the shared backend:
- * registered researchers, how many made an authenticated call in the last
- * five minutes, and public community reports. The API caches for a minute;
- * the strip shows exact figures, no rounding, because a real number is
- * more convincing than "7k+".
+ * The registered-researcher count from GET /api/public/stats on the shared
+ * backend. The API caches for a minute; the strip shows the exact figure,
+ * no rounding, because a real number is more convincing than "7k+". The
+ * endpoint also returns online and public-report counts, which the
+ * homepage deliberately does not show.
  *
  * The strip reserves its height before the fetch resolves and renders
- * nothing on failure. A row of zeros would say the opposite of what this
- * strip is for.
+ * nothing on failure. A zero would say the opposite of what this strip is
+ * for.
  *
  * The API base is hardcoded like every other URL on this static site; the
  * marketing page has no runtime config and no self-hosted variant.
  */
 const STATS_URL = 'https://api.openapk.ai/api/public/stats'
 
-type Stats = { users: number; online: number; publicReports: number }
+type Stats = { users: number }
 
 export function LiveStats() {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -36,30 +36,20 @@ export function LiveStats() {
       className="mt-10 flex min-h-[4.5rem] flex-wrap items-center justify-center gap-x-10 gap-y-4"
     >
       {stats && (
-        <>
-          <Stat value={stats.users} label="researchers" />
-          <Stat value={stats.online} label="online now" live />
-          <Stat value={stats.publicReports} label="public reports" />
-        </>
+        <Stat value={stats.users} label="researchers" />
       )}
     </dl>
   )
 }
 
-function Stat({ value, label, live }: { value: number; label: string; live?: boolean }) {
+function Stat({ value, label }: { value: number; label: string }) {
   const shown = useCountUp(value)
   return (
     <div className="flex flex-col items-center">
       <dd className="order-1 font-mono text-3xl font-semibold tabular-nums tracking-tight text-zinc-50 sm:text-4xl">
         {shown.toLocaleString('en-US')}
       </dd>
-      <dt className="order-2 mt-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.2em] text-zinc-400">
-        {live && (
-          <span className="relative flex h-2 w-2" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-          </span>
-        )}
+      <dt className="order-2 mt-1 font-mono text-xs uppercase tracking-[0.2em] text-zinc-400">
         {label}
       </dt>
     </div>

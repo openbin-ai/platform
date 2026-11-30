@@ -35,6 +35,17 @@ class SecurityConfigCorsTest {
     }
 
     @Test
+    void contactPathTakesPostsFromTheLandingsOnly() {
+        var src = new SecurityConfig().corsConfigurationSource(props());
+        var cfg = src.getCorsConfiguration(new MockHttpServletRequest("POST", "/api/public/contact"));
+        assertThat(cfg).isNotNull();
+        assertThat(cfg.checkOrigin("https://openbin.ai")).isEqualTo("https://openbin.ai");
+        assertThat(cfg.checkOrigin("https://evil.example")).isNull();
+        assertThat(cfg.getAllowCredentials()).isFalse();
+        assertThat(cfg.getAllowedMethods()).containsExactly("POST", "OPTIONS");
+    }
+
+    @Test
     void everythingElseKeepsTheCredentialedAllowList() {
         var src = new SecurityConfig().corsConfigurationSource(props());
         var cfg = src.getCorsConfiguration(new MockHttpServletRequest("GET", "/api/public/projects/x"));
