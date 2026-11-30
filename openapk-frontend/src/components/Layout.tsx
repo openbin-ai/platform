@@ -85,8 +85,7 @@ export function Layout() {
           </nav>
         </div>
       </header>
-      <CliReleaseBanner />
-      <DiscordBanner />
+      <AnnouncementBanner />
       <main className="flex-1 overflow-auto">
         {/* No max-width here — pages opt in via their own container. ProjectView
             takes full width; Dashboard / API Keys / Projects list wrap themselves. */}
@@ -118,86 +117,48 @@ function SettingsNavItem() {
   )
 }
 
-// CLI release announcement. The `openbin` CLI (shared across openapk +
-// openbin) — v0.10.0 adds an interactive wizard + raw-firmware support.
-// Links to the release notes on GitHub. Bump the key suffix to re-show for a
-// future release.
-const CLI_BANNER_KEY = 'openapk.cliReleaseBanner.dismissed.v2'
+// The one site-wide announcement: the current BINNY release plus the security
+// thanks. Mirrored in openbin-frontend's Layout.tsx (duplicated components,
+// keep the copies in sync). Dismissible; to announce something new, replace
+// the text and bump the key suffix so it shows again for everyone.
+const ANNOUNCEMENT_KEY = 'openapk.announcement.dismissed.v1'
 
-function CliReleaseBanner() {
+function AnnouncementBanner() {
   const [dismissed, setDismissed] = useState(true)
   useEffect(() => {
-    try { setDismissed(localStorage.getItem(CLI_BANNER_KEY) === '1') } catch { setDismissed(false) }
+    try { setDismissed(localStorage.getItem(ANNOUNCEMENT_KEY) === '1') } catch { setDismissed(false) }
   }, [])
   if (dismissed) return null
+  const link = 'font-semibold text-amber-100 underline decoration-amber-400/60 underline-offset-2 hover:text-white'
   return (
     <div className="border-b border-amber-900/50 bg-amber-950/40">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2 text-xs text-amber-200">
-        <span aria-hidden>🧙</span>
         <span className="flex-1">
-          <strong>openbin CLI v0.10.0 is out.</strong> New{' '}
-          <code className="rounded bg-amber-900/40 px-1 py-0.5 font-mono text-amber-100">openbin tui</code>{' '}
-          interactive wizard, automatic architecture detection for raw firmware images, and
-          multi-sample BIN projects. Update with{' '}
-          <code className="rounded bg-amber-900/40 px-1 py-0.5 font-mono text-amber-100">openbin update</code> —{' '}
+          <strong>BINNY v0.1.0-beta.8 is out.</strong> Update with{' '}
+          <code className="rounded bg-amber-900/40 px-1 py-0.5 font-mono text-amber-100">binny update</code> or read the{' '}
           <a
-            href="https://github.com/openbin-ai/platform/releases/tag/openbin-v0.10.0"
+            href="https://github.com/openbin-ai/binny/releases/tag/v0.1.0-beta.8"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-amber-100 underline decoration-amber-400/60 underline-offset-2 hover:text-white"
-          >
-            release notes
-          </a>.
+            className={link}
+          >release notes</a>
+          . And thank you to{' '}
+          <a href="https://x.com/athm32" target="_blank" rel="noopener noreferrer" className={link}>@athm32</a>{' '}
+          for privately reporting a security bug, now fixed:{' '}
+          <a
+            href="https://openbin.ai/#security-thanks"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={link}
+          >security thanks</a>
+          .
         </span>
         <button
           onClick={() => {
-            try { localStorage.setItem(CLI_BANNER_KEY, '1') } catch { /* ignore */ }
+            try { localStorage.setItem(ANNOUNCEMENT_KEY, '1') } catch { /* ignore */ }
             setDismissed(true)
           }}
           className="shrink-0 rounded px-1.5 py-0.5 text-amber-300/70 hover:bg-amber-900/40 hover:text-amber-100"
-          aria-label="Dismiss"
-        >
-          ✕
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// One-time announcement: the official Discord server. Mirrored in
-// openbin-frontend's Layout.tsx (duplicated components — keep the copies in
-// sync). Dismissal is per-product via localStorage; bump the key suffix to
-// re-show for a future announcement.
-const DISCORD_BANNER_KEY = 'openapk.discordBanner.dismissed.v1'
-
-function DiscordBanner() {
-  const [dismissed, setDismissed] = useState(true)
-  useEffect(() => {
-    try { setDismissed(localStorage.getItem(DISCORD_BANNER_KEY) === '1') } catch { setDismissed(false) }
-  }, [])
-  if (dismissed) return null
-  return (
-    <div className="border-b border-indigo-900/50 bg-indigo-950/40">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2 text-xs text-indigo-200">
-        <span aria-hidden>💬</span>
-        <span className="flex-1">
-          <strong>Our official Discord server is live!</strong> Join for announcements, help, and to
-          talk reverse engineering with the community —{' '}
-          <a
-            href="https://discord.gg/HQsCZBHXwc"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-indigo-100 underline decoration-indigo-400/60 underline-offset-2 hover:text-white"
-          >
-            discord.gg/HQsCZBHXwc
-          </a>
-        </span>
-        <button
-          onClick={() => {
-            try { localStorage.setItem(DISCORD_BANNER_KEY, '1') } catch { /* ignore */ }
-            setDismissed(true)
-          }}
-          className="shrink-0 rounded px-1.5 py-0.5 text-indigo-300/70 hover:bg-indigo-900/40 hover:text-indigo-100"
           aria-label="Dismiss"
         >
           ✕
