@@ -745,6 +745,51 @@ This app ships 3 native libraries — open the project's Native tab to decompile
         ),
       },
       {
+        slug: 'memory-map',
+        title: 'Memory map and SVD import',
+        summary: 'Name the peripherals and RAM a firmware image talks to, and see every access into them.',
+        apps: ['openbin'],
+        keywords: ['memory', 'memory map', 'svd', 'cmsis', 'peripheral', 'register', 'firmware', 'mmio', 'unmapped', 'region', 'cortex-m', 'stm32'],
+        body: () => (
+          <>
+            <P>
+              Firmware reads and writes addresses the image does not contain: peripheral registers, RAM. The decompiler shows
+              those as bare addresses such as <Code>_DAT_40021018</Code>. The <Kbd>Memory</Kbd> tab in the inspector lets you
+              say what lives there.
+            </P>
+            <H2>Import an SVD file</H2>
+            <P>
+              Chip vendors publish an SVD file per microcontroller that lists every peripheral and register. <Kbd>Import SVD file</Kbd>{' '}
+              reads it in your browser, shows the peripherals with their register counts, and lets you untick what you do not
+              need before <Kbd>Import</Kbd>. Peripherals that overlap in the file are shortened or merged, and the list says which.
+            </P>
+            <H2>Add a region by hand</H2>
+            <P>
+              <Kbd>Add region</Kbd> takes a name, a start address and a size (<Code>0x400</Code>, <Code>64K</Code>, <Code>1M</Code>) and a
+              kind: peripheral, RAM, ROM or other. Use it for RAM, or for a peripheral you have no SVD for.
+            </P>
+            <H2>What you get</H2>
+            <Clicks
+              items={[
+                <>Each region shows how many places in the decompiled code touch it. Open one to see them grouped by register; click a line to jump there.</>,
+                <>With <Kbd>Show register names in code</Kbd> on, an address that sits exactly on a register reads as <Code>RCC.APB2ENR</Code> in pseudocode.</>,
+                <>A line marked <Code>(constant)</Code> is a plain number that falls inside a region. It may be an address or just a number.</>,
+              ]}
+            />
+            <H2>Limits</H2>
+            <P>
+              A project holds up to 512 regions and 8,192 registers (2,048 per region). A region is at most 4 GiB and regions
+              cannot overlap. Names are letters, digits and underscores. The map is shared with everyone on the project;
+              editors can change it.
+            </P>
+            <Note title="A display layer">
+              The map does not re-run the decompiler. It names and finds what is already in the pseudocode, so an address
+              the decompiler computed at run time (a base register plus an offset it could not fold) is not listed.
+            </Note>
+          </>
+        ),
+      },
+      {
         slug: 'identifiers-and-crypto',
         title: 'Identifier recovery and crypto',
         summary: 'Turn a, b, c back into names, and turn an obfuscator into a decoder script.',

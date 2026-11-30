@@ -30,6 +30,8 @@ import { captureScreen } from '../components/captureScreen'
 import { estimateCost } from '../lib/llmCost'
 import type { ProjectSample as ActiveSample } from '../api/samples'
 import { AddSampleModal, ADD_SAMPLE_EVENT } from '../components/AddSampleModal'
+import { MemoryMapPanel } from '../components/MemoryMapPanel'
+import { buildIndex, labelRegisters, EMPTY_MAP, type MemoryMap } from '@shared/api/memoryMap'
 
 // Identifier alphabet used to find function-name occurrences in both
 // pseudocode (post-Shiki) and disassembly (raw text). Wider than a typical
@@ -76,6 +78,27 @@ async function fetchFromSignedUrl<T>(url: string): Promise<T> {
 //      resolves above.
 //
 // SUGGESTED renames are ignored — only APPLIED ones change the view.
+/**
+ * Memory-map display layer: generated globals that sit exactly on a mapped
+ * register (`_DAT_40021018`) read as `RCC.APB2ENR` in pseudocode. Runs after
+ * renames, so a global the user renamed by hand keeps the user's name (its
+ * generated name is already gone). Returns the same object when the map has
+ * nothing to say, so downstream memos don't recompute.
+ */
+function applyMemoryMapToAnalysis(analysis: BinaryAnalysis, map: MemoryMap): BinaryAnalysis {
+  if (map.regions.every((r) => r.registers.length === 0)) return analysis
+  const index = buildIndex(map)
+  let changed = false
+  const functions = analysis.functions.map((f) => {
+    if (!f.decompiled) return f
+    const next = labelRegisters(f.decompiled, index)
+    if (next === f.decompiled) return f
+    changed = true
+    return { ...f, decompiled: next }
+  })
+  return changed ? { ...analysis, functions } : analysis
+}
+
 function applyRenamesToAnalysis(analysis: BinaryAnalysis, renames: Rename[]): BinaryAnalysis {
   const applied = renames.filter((r) => r.status === 'APPLIED')
   if (applied.length === 0) return analysis
@@ -300,7 +323,7 @@ type ViewMode = 'pseudo' | 'disasm' | 'deobf'
 type SidePanelKind =
   | 'xrefs' | 'chain' | 'network' | 'ask' | 'ai' | 'crypto'
   | 'renames' | 'report' | 'gallery' | 'highlights'
-  | 'strings' | 'imports' | 'tools' | 'chat'
+  | 'strings' | 'imports' | 'tools' | 'chat' | 'memory'
 // Tab in the LEFT sidebar (next to the Call Graph button). Default is the
 // existing function list; the rest are symbol-navigation views surfaced
 // from the v2 worker output. Lives on the LEFT because they share the
@@ -429,7 +452,18 @@ export function ProjectView() {
     window.addEventListener(ADD_SAMPLE_EVENT, onOpen)
     return () => window.removeEventListener(ADD_SAMPLE_EVENT, onOpen)
   }, [])
-  const [analysis, setAnalysis] = useState<BinaryAnalysis | null>(null)
+  // baseAnalysis = worker output + user renames. `analysis`, which the whole
+  // view reads, additionally has memory-map register names substituted; the
+  // Memory panel scans baseAnalysis so it still sees the raw addresses.
+  const [baseAnalysis, setAnalysis] = useState<BinaryAnalysis | null>(null)
+  const [memoryMap, setMemoryMap] = useState<MemoryMap>(EMPTY_MAP)
+  const [showRegisterNames, setShowRegisterNames] = useState<boolean>(() => {
+    try { return localStorage.getItem('openbin.memoryMap.showNames') !== '0' } catch { return true }
+  })
+  const analysis = useMemo(
+    () => (baseAnalysis && showRegisterNames ? applyMemoryMapToAnalysis(baseAnalysis, memoryMap) : baseAnalysis),
+    [baseAnalysis, memoryMap, showRegisterNames],
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -669,6 +703,25 @@ export function ProjectView() {
       setLoading(false)
     }
   }, [api, id, sampleId])
+
+  // The project's memory map (regions + registers). Separate from reload():
+  // it is small, optional, and must not fail the project load. Not fetched
+  // for an attached sample, whose address space is a different binary's.
+  //
+  // `api` is read through a ref on purpose: its identity changes on every
+  // silent token renewal, and re-running this would blank the map (and
+  // re-label every function) every few minutes for no reason.
+  const memoryApiRef = useRef(api)
+  memoryApiRef.current = api
+  useEffect(() => {
+    setMemoryMap(EMPTY_MAP)
+    if (sampleId) return
+    let cancelled = false
+    memoryApiRef.current<MemoryMap>(`/api/projects/${id}/memory-map`)
+      .then((m) => { if (!cancelled && m && Array.isArray(m.regions)) setMemoryMap(m) })
+      .catch(() => { /* older backend or no access: no map */ })
+    return () => { cancelled = true }
+  }, [id, sampleId])
 
   useEffect(() => { void reload() }, [reload])
 
@@ -1009,6 +1062,16 @@ export function ProjectView() {
             projectId={id}
             fn={selected}
             analysis={analysis}
+            memory={sampleId || !baseAnalysis ? null : {
+              map: memoryMap,
+              onSaved: setMemoryMap,
+              functions: baseAnalysis.functions,
+              showNames: showRegisterNames,
+              onShowNames: (v: boolean) => {
+                setShowRegisterNames(v)
+                try { localStorage.setItem('openbin.memoryMap.showNames', v ? '1' : '0') } catch { /* private mode */ }
+              },
+            }}
             fnByName={fnByName}
             onSelect={selectFn}
             onCollapse={() => setRightOpen(false)}
@@ -3011,12 +3074,22 @@ function SidePanel({
   galleryKey,
   selectedName,
   highlightsKey,
+  memory,
 }: {
   panel: SidePanelKind
   onPanelChange: (p: SidePanelKind) => void
   projectId: string
   fn: BinaryFunction | null
   analysis: BinaryAnalysis
+  // Memory map state for the Memory tab. Null on an attached sample: the map
+  // describes the project's primary binary, so the tab is hidden there.
+  memory: {
+    map: MemoryMap
+    onSaved: (m: MemoryMap) => void
+    functions: BinaryFunction[]
+    showNames: boolean
+    onShowNames: (v: boolean) => void
+  } | null
   fnByName: Map<string, BinaryFunction>
   // Optional JumpHint lets Xrefs / Chain / Network rows scroll to + flash
   // a specific call site inside the navigated function.
@@ -3100,6 +3173,11 @@ function SidePanel({
           <SideTab active={panel === 'imports'} onClick={() => onPanelChange('imports')}>
             Imports
           </SideTab>
+          {memory && (
+            <SideTab active={panel === 'memory'} onClick={() => onPanelChange('memory')}>
+              Memory
+            </SideTab>
+          )}
           <SideTab active={panel === 'chat'} onClick={() => onPanelChange('chat')}>
             Chat
           </SideTab>
@@ -3218,6 +3296,21 @@ function SidePanel({
         {activated.has('imports') && (
           <div className={panel === 'imports' ? '' : 'hidden'}>
             <ImportsPanel imports={analysis.imports} />
+          </div>
+        )}
+        {memory && activated.has('memory') && (
+          <div className={`h-full ${panel === 'memory' ? '' : 'hidden'}`}>
+            <MemoryMapPanel
+              projectId={projectId}
+              map={memory.map}
+              onSaved={memory.onSaved}
+              canEdit={canEditHighlights}
+              functions={memory.functions}
+              loadedBlocks={analysis.memory_blocks ?? []}
+              onSelect={onSelect}
+              showNames={memory.showNames}
+              onShowNames={memory.onShowNames}
+            />
           </div>
         )}
         {activated.has('chat') && (
