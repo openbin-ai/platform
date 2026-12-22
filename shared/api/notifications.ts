@@ -7,6 +7,9 @@ export type NotificationKind =
   | 'COMMENT_ON_MY_REPORT'
   | 'REPLY_TO_MY_COMMENT'
   | 'COLLABORATOR_INVITE'
+  | 'COMMENT_ON_MY_POST'
+  | 'REPLY_TO_MY_POST_COMMENT'
+  | 'NEW_POST_BY_FOLLOWED'
   // Forward-compat — backend may emit kinds the frontend doesn't know
   // about. Render those with a generic fallback ("New activity").
   | string
@@ -24,6 +27,8 @@ export type NotificationPayload = {
   projectName?: string
   projectKind?: 'APK' | 'BIN'
   role?: 'VIEWER' | 'EDITOR'
+  postId?: string
+  postTitle?: string
 }
 
 export type NotificationResponse = {

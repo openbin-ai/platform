@@ -284,6 +284,9 @@ openapk:
     # product keeps the defaults; a self-hosted install sets all of them.
     openbin-url: ${OPENAPK_OPENBIN_WEB_URL:https://app.openbin.ai}
     openapk-url: ${OPENAPK_OPENAPK_WEB_URL:https://openapk.ai}
+    # Public base of THIS API. Used where a browser or crawler needs an
+    # absolute API URL: blog link-preview images and RSS.
+    api-url: ${OPENAPK_PUBLIC_API_URL:https://api.openapk.ai}
     # Browser-reachable Keycloak base (no /realms suffix). Blank derives it
     # from spring.security.oauth2.resourceserver.jwt.issuer-uri.
     auth-url: ${OPENAPK_PUBLIC_AUTH_URL:}

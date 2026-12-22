@@ -93,7 +93,7 @@ class CtfServiceTest {
         bin.setAnalysisMode(AnalysisMode.MALWARE);
         bin = projects.saveAndFlush(bin);
         when(projectService.setPublic(any(), any(), anyBoolean())).thenReturn(null);
-        when(props.web()).thenReturn(new OpenApkProperties.Web("https://app.test", "https://apk.test", "", "", false));
+        when(props.web()).thenReturn(new OpenApkProperties.Web("https://app.test", "https://apk.test", "", "", false, null));
     }
 
     private User user(String name) {

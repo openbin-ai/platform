@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
-import { useApi } from '@shared/api/client'
+import { API_BASE, useApi } from '@shared/api/client'
+import { extractToc, type TocEntry } from '@shared/api/headings'
 import { Gravatar } from '@shared/components/Gravatar'
-import { Markdown } from '../components/Markdown'
+import { useBlogHost } from './BlogContext'
 import { CommentsThread } from '@shared/components/CommentsThread'
 import { FollowButton } from '@shared/components/FollowButton'
 import {
+  authorRssPath,
   blogPostPath,
+  blogSharePath,
+  resolveBlogImageSrc,
+  shareTargets,
   socialLinksOf,
   upvotePostPath,
   type BlogPostDetail,
@@ -15,12 +19,44 @@ import {
 
 /** A single post: body, author byline with their links, upvote, discussion. */
 export function BlogPostPage() {
-  const { slug = '' } = useParams()
+  const { Markdown, appName, router } = useBlogHost()
+  const { Link } = router
+  const { slug = '' } = router.useParams()
   const api = useApi()
   const auth = useAuth()
   const [post, setPost] = useState<BlogPostDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [voting, setVoting] = useState(false)
+  const toc = useMemo(() => (post ? extractToc(post.bodyMd) : []), [post])
+
+  // Tab title + description for search engines that do run JS. Crawlers that
+  // don't are served by the /share page (see blogSharePath).
+  useEffect(() => {
+    if (!post) return
+    const prevTitle = document.title
+    document.title = `${post.title} — ${appName}`
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    const created = !meta
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.name = 'description'
+      document.head.appendChild(meta)
+    }
+    const prevDesc = meta.content
+    meta.content = post.summary ?? ''
+    return () => {
+      document.title = prevTitle
+      if (created) meta?.remove()
+      else if (meta) meta.content = prevDesc
+    }
+  }, [post, appName])
+
+  // A deep link (#section) can't scroll until the async body has rendered.
+  useEffect(() => {
+    if (!post || !window.location.hash) return
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView())
+  }, [post])
 
   useEffect(() => {
     setPost(null)
@@ -70,8 +106,10 @@ export function BlogPostPage() {
     linkedinUrl: post.authorLinkedinUrl,
   })
 
+  const showToc = toc.length >= 3
   return (
-    <article className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto flex max-w-6xl justify-center gap-10 px-4">
+    <article className="w-full min-w-0 max-w-3xl py-8">
       <Link to="/blog" className="text-xs text-zinc-500 hover:text-zinc-300">← All posts</Link>
 
       {post.draft && (
@@ -80,7 +118,13 @@ export function BlogPostPage() {
         </p>
       )}
 
-      <h1 className="mt-3 text-2xl font-semibold text-zinc-100">{post.title}</h1>
+      {post.coverImageUrl && (
+        <img src={resolveBlogImageSrc(post.coverImageUrl, API_BASE)} alt=""
+          className="mt-4 max-h-[420px] w-full rounded border border-zinc-800 object-cover" />
+      )}
+
+      <h1 className="mt-4 text-3xl font-semibold leading-tight text-zinc-100">{post.title}</h1>
+      {post.summary && <p className="mt-2 text-base text-zinc-400">{post.summary}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-zinc-500">
         <Link to={`/u/${post.authorId}`} className="flex items-center gap-2 hover:text-zinc-300">
@@ -90,6 +134,9 @@ export function BlogPostPage() {
         <FollowButton userId={post.authorId} initialFollowing={false} />
         {post.publishedAt && <span>{new Date(post.publishedAt).toLocaleDateString()}</span>}
         <span>{post.readingMinutes} min read</span>
+        {post.tags.map((t) => (
+          <Link key={t} to={`/blog?tag=${encodeURIComponent(t)}`} className="text-zinc-500 hover:text-purple-300">#{t}</Link>
+        ))}
         {post.mine && (
           <Link to={`/blog/${post.id}/edit`} className="text-purple-400 hover:underline">edit</Link>
         )}
@@ -113,8 +160,15 @@ export function BlogPostPage() {
         </div>
       )}
 
+      {showToc && (
+        <details className="mt-6 rounded border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-sm xl:hidden">
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-400">Contents</summary>
+          <TocList toc={toc} />
+        </details>
+      )}
+
       <div className="prose prose-invert prose-sm mt-6 max-w-none prose-zinc prose-headings:text-zinc-200 prose-a:text-purple-400 prose-img:max-w-full prose-img:h-auto">
-        <Markdown>{post.bodyMd}</Markdown>
+        <Markdown anchors embeds>{post.bodyMd}</Markdown>
       </div>
 
       <div className="mt-8 flex items-center gap-3 border-t border-zinc-800 pt-4">
@@ -135,7 +189,64 @@ export function BlogPostPage() {
         </span>
       </div>
 
+      {!post.draft && <ShareBar slug={post.slug} title={post.title} authorId={post.authorId} />}
+
       {!post.draft && <CommentsThread postId={post.id} postSlug={post.slug} accent="purple" />}
     </article>
+    {showToc && (
+      <aside className="hidden w-56 shrink-0 xl:block">
+        <nav aria-label="Contents" className="sticky top-6 mt-8 max-h-[85vh] overflow-y-auto text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Contents</p>
+          <TocList toc={toc} />
+        </nav>
+      </aside>
+    )}
+    </div>
+  )
+}
+
+function TocList({ toc }: { toc: TocEntry[] }) {
+  return (
+    <ul className="mt-2 space-y-1">
+      {toc.map((t) => (
+        <li key={t.id} className={t.depth === 3 ? 'pl-3' : ''}>
+          <a href={`#${t.id}`} className="block truncate text-zinc-400 hover:text-zinc-100" title={t.text}>{t.text}</a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Share links use the API's /share page (OpenGraph tags + redirect), so the
+ * card on X/LinkedIn/Slack shows the title, summary and cover image.
+ */
+function ShareBar({ slug, title, authorId }: { slug: string; title: string; authorId: string }) {
+  const [copied, setCopied] = useState(false)
+  const shareUrl = `${API_BASE}${blogSharePath(slug)}`
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* clipboard blocked; the intents still work */ }
+  }
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-zinc-500">Share</span>
+      <button type="button" onClick={() => void copy()}
+        className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500">
+        {copied ? 'Link copied' : 'Copy link'}
+      </button>
+      {shareTargets(shareUrl, title).map((t) => (
+        <a key={t.label} href={t.href} target="_blank" rel="noopener noreferrer"
+          className="rounded border border-zinc-800 px-2.5 py-1 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
+          {t.label}
+        </a>
+      ))}
+      <a href={`${API_BASE}${authorRssPath(authorId)}`} className="ml-auto text-zinc-500 hover:text-zinc-300">
+        Author RSS
+      </a>
+    </div>
   )
 }

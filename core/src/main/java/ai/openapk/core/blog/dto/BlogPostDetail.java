@@ -28,5 +28,7 @@ public record BlogPostDetail(
         boolean upvotedByMe,
         boolean mine,
         boolean draft,
-        int readingMinutes
+        int readingMinutes,
+        String coverImageUrl,
+        java.util.List<String> tags
 ) {}

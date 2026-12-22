@@ -128,6 +128,14 @@ public interface ProjectStorage {
         return Files.newInputStream(mediaDir(userId, projectId).resolve(filename));
     }
 
+    /**
+     * Files the media listings report. Project media is PNG-only; blog post
+     * images (stored in the same layout, see BlogImageService) add the rest.
+     */
+    static boolean isMediaFile(String name) {
+        return name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".gif") || name.endsWith(".webp");
+    }
+
     /** Lightweight media-file listing entry — name + size + creation time. */
     record MediaEntry(String filename, long sizeBytes, Instant createdAt) {}
 
@@ -142,7 +150,7 @@ public interface ProjectStorage {
         if (!Files.exists(dir)) return List.of();
         try (Stream<Path> walk = Files.list(dir)) {
             return walk
-                    .filter(p -> p.getFileName().toString().endsWith(".png"))
+                    .filter(p -> isMediaFile(p.getFileName().toString()))
                     .map(p -> {
                         try {
                             BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class);

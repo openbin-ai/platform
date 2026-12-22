@@ -13,6 +13,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
@@ -55,6 +57,23 @@ public class BlogPost {
      */
     @Column(nullable = false, unique = true)
     private String slug;
+
+    /**
+     * False until the first publish: while a post has never been public its
+     * slug is recomputed from the title at publish time. New rows start false
+     * (see V50); legacy rows are true.
+     */
+    @Column(name = "slug_frozen", nullable = false)
+    private boolean slugFrozen;
+
+    /** Normalized tag slugs (BlogService.normalizeTags), at most five. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "tags", nullable = false, columnDefinition = "text[]")
+    private java.util.List<String> tags = new java.util.ArrayList<>();
+
+    /** API-relative path of one of this post's own images, or null. */
+    @Column(name = "cover_image_url")
+    private String coverImageUrl;
 
     /** Feed teaser. Null falls back to an excerpt of the body. */
     @Column

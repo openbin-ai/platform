@@ -37,7 +37,8 @@ public record OpenApkProperties(
             String openapkUrl,
             String authUrl,
             String downloadsBase,
-            Boolean selfHosted
+            Boolean selfHosted,
+            String apiUrl
     ) {}
 
     /**

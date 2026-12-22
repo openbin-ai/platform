@@ -22,5 +22,7 @@ public record BlogPostSummary(
         // Null publishedAt already implies this; kept explicit so the author's
         // dashboard doesn't have to infer state from a timestamp.
         boolean draft,
-        int readingMinutes
+        int readingMinutes,
+        String coverImageUrl,
+        java.util.List<String> tags
 ) {}

@@ -363,6 +363,54 @@ public class EmailService {
      * separate "noreply" identity in SES yet; revisit when we verify a
      * second sender domain.
      */
+    /**
+     * "Someone commented on your post." Goes only to the post author's own
+     * account address. Per the outbound-mail policy the subject carries no
+     * user-written text, and the commenter name and post title are defanged
+     * in the body (either could be attacker-chosen).
+     */
+    public void sendCommentOnMyPost(String toAddress, String commenterName, String postTitle, String postSlug) {
+        if (!isConfigured()) {
+            log.info("[email] comment-on-post SKIPPED (no SES config) to={} post={}", toAddress, postSlug);
+            return;
+        }
+        String body = """
+                %s left a comment on your blog post.
+
+                Post: %s
+                Read it here: %s
+
+                Turn off comment notifications in Settings → Email preferences.
+                """.formatted(defang(commenterName, 100).replace('\n', ' '),
+                defang(postTitle, 200).replace('\n', ' '), postUrlFor(postSlug));
+        sendTransactional(toAddress, "New comment on your post", body, "comment-on-post post=" + postSlug);
+    }
+
+    /** "Someone replied to your comment on a post." Same rules as above. */
+    public void sendReplyToMyPostComment(String toAddress, String replierName, String postTitle, String postSlug) {
+        if (!isConfigured()) {
+            log.info("[email] reply-to-post-comment SKIPPED (no SES config) to={} post={}", toAddress, postSlug);
+            return;
+        }
+        String body = """
+                %s replied to your comment on a blog post.
+
+                Post: %s
+                See the reply: %s
+
+                Turn off reply notifications in Settings → Email preferences.
+                """.formatted(defang(replierName, 100).replace('\n', ' '),
+                defang(postTitle, 200).replace('\n', ' '), postUrlFor(postSlug));
+        sendTransactional(toAddress, "New reply to your comment", body, "reply-to-post-comment post=" + postSlug);
+    }
+
+    private String postUrlFor(String slug) {
+        String base = web == null || web.openbinUrl() == null ? "https://app.openbin.ai" : web.openbinUrl();
+        // Slugs are [a-z0-9-] by construction; encode anyway, it costs nothing.
+        return base.replaceAll("/+$", "") + "/blog/"
+                + java.net.URLEncoder.encode(slug, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     private void sendTransactional(String toAddress, String subject, String body, String label) {
         try {
             sesClient().sendEmail(SendEmailRequest.builder()

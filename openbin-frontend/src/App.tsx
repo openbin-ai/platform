@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from 'react-oidc-context'
 import { RequireAuth } from '@shared/auth/RequireAuth'
 import { StaleSessionRecovery } from '@shared/auth/StaleSessionRecovery'
@@ -17,9 +17,11 @@ import { ReportPrint } from './pages/ReportPrint'
 import { ReportTemplates } from './pages/ReportTemplates'
 import { Usage } from './pages/Usage'
 import { CallGraph } from './pages/CallGraph'
-import { Blog } from './pages/Blog'
-import { BlogEditor } from './pages/BlogEditor'
-import { BlogPostPage } from './pages/BlogPostPage'
+import { Blog } from '@shared/blog/Blog'
+import { BlogEditor } from '@shared/blog/BlogEditor'
+import { BlogPostPage } from '@shared/blog/BlogPostPage'
+import { BlogProvider, type BlogHost } from '@shared/blog/BlogContext'
+import { Markdown } from './components/Markdown'
 import { Ctf } from './pages/Ctf'
 import { Community } from './pages/Community'
 import { CommunityReport } from './pages/CommunityReport'
@@ -32,6 +34,12 @@ import { Terms } from './pages/Terms'
 import { Privacy } from './pages/Privacy'
 import { Docs } from './pages/Docs'
 import { Profile } from './pages/Profile'
+
+const BLOG_HOST: BlogHost = {
+  Markdown,
+  appName: 'OpenBin',
+  router: { Link, useParams, useNavigate, useSearchParams },
+}
 
 // OpenBin frontend. Mirrors openapk-frontend's auth scaffolding (same
 // Keycloak realm, different OIDC client_id) so a user logged in on either
@@ -52,6 +60,7 @@ export default function App() {
     <AuthProvider {...oidcConfig}>
       <StaleSessionRecovery />
       <BrowserRouter>
+        <BlogProvider value={BLOG_HOST}>
         <Routes>
           {/* Anonymous-readable pages — same Layout chrome as the authed
               app (the navbar must not change shape between tabs), but no
@@ -131,6 +140,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </BlogProvider>
       </BrowserRouter>
     </AuthProvider>
   )

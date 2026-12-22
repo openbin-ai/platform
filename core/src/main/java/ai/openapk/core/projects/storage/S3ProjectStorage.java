@@ -334,7 +334,7 @@ public class S3ProjectStorage implements ProjectStorage {
         var resp = s3.listObjectsV2Paginator(req);
         return resp.stream()
                 .flatMap(p -> p.contents() == null ? Stream.<S3Object>empty() : p.contents().stream())
-                .filter(o -> o.key().endsWith(".png"))
+                .filter(o -> ProjectStorage.isMediaFile(o.key()))
                 .map(o -> {
                     String filename = o.key().substring(mediaPrefix.length());
                     return new MediaEntry(filename, o.size(), o.lastModified());

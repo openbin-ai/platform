@@ -1,6 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { createSlugger } from '@shared/api/headings'
+import { EMBED_HOSTS, embedForLink, embedForText, type Embed } from '@shared/api/embeds'
+import { EmbedCard } from '@shared/blog/BlogEmbeds'
 import { HIGHLIGHT_LANGS, langFromClassName, type HighlightLang } from '@shared/api/markdownLang'
+import { API_BASE } from '@shared/api/client'
+import { resolveBlogImageSrc } from '@shared/api/blog'
 
 /**
  * Markdown with syntax-highlighted code blocks.
@@ -85,16 +91,83 @@ function CodeBlock({ code, lang }: { code: string; lang: HighlightLang | null })
  * typography scale; this component only owns code rendering and the image
  * hook that report views already use for signed media URLs.
  */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children)
+  return ''
+}
+
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
+
+/** Minimal hast shape react-markdown hands components as `node`. */
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
+
+function hastText(n: HastNode): string {
+  if (n.type === 'text') return n.value ?? ''
+  return (n.children ?? []).map(hastText).join('')
+}
+
+/** A paragraph that is just one bare link or one bare hash → its embed. */
+function paragraphEmbed(node: HastNode | undefined, hosts: string[]): Embed | null {
+  const kids = (node?.children ?? []).filter((c) => !(c.type === 'text' && !(c.value ?? '').trim()))
+  if (kids.length !== 1) return null
+  const only = kids[0]
+  if (only.type === 'element' && only.tagName === 'a' && typeof only.properties?.href === 'string') {
+    return embedForLink(only.properties.href, hastText(only), hosts)
+  }
+  if (only.type === 'text') return embedForText(only.value ?? '')
+  return null
+}
+
 export function Markdown({
   children,
   img,
+  anchors = false,
+  embeds = false,
 }: {
   children: string
   img?: (props: { src?: string; alt?: string }) => ReactNode
+  /**
+   * Give headings ids + hover links (#) matching extractToc(). Only for a
+   * page that renders ONE document, or ids would collide.
+   */
+  anchors?: boolean
+  /** Bare project/report links and SHA-256 lines become cards (blog posts). */
+  embeds?: boolean
 }) {
+  const hosts = embeds && typeof window !== 'undefined'
+    ? [...EMBED_HOSTS, window.location.host.toLowerCase()]
+    : EMBED_HOSTS
+  // Fresh per render: headings render in document order, same as extractToc.
+  const slug = createSlugger()
+  const headingComponents = anchors
+    ? Object.fromEntries(HEADINGS.map((Tag) => [Tag, ({ children: kids }: { children?: ReactNode }) => {
+        const id = slug(textOf(Children.toArray(kids)))
+        return (
+          <Tag id={id} className="group scroll-mt-20">
+            {kids}
+            <a href={`#${id}`} aria-label="Link to this section"
+              className="ml-2 text-zinc-600 no-underline opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">#</a>
+          </Tag>
+        )
+      }]))
+    : {}
   return (
     <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
       components={{
+        ...headingComponents,
+        ...(embeds ? {
+          p({ node, children: kids }: { node?: HastNode; children?: ReactNode }) {
+            const e = paragraphEmbed(node, hosts)
+            return e ? <EmbedCard embed={e} /> : <p>{kids}</p>
+          },
+        } : {}),
+        // Wide disassembly tables scroll on their own instead of the page.
+        table({ children: kids }: { children?: ReactNode }) {
+          return <div className="overflow-x-auto"><table>{kids}</table></div>
+        },
         // react-markdown hands inline code and fenced blocks to the same
         // component; only fenced blocks carry a language class, and inline
         // code has no newlines. Treat everything else as inline.
@@ -115,7 +188,11 @@ export function Markdown({
         pre({ children: kids }: { children?: ReactNode }) {
           return <>{kids}</>
         },
-        ...(img ? { img: img as never } : {}),
+        // Blog images are stored API-relative; resolve against the API origin.
+        // Callers with their own hook (signed report media) keep it.
+        img: (img ?? (({ src, alt }: { src?: string; alt?: string }) => (
+          <img src={resolveBlogImageSrc(src, API_BASE)} alt={alt ?? ''} loading="lazy" />
+        ))) as never,
       }}
     >
       {children}

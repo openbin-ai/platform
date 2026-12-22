@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from 'react-oidc-context'
 import { oidcConfig } from './auth/oidcConfig'
 import { RequireAuth } from './auth/RequireAuth'
@@ -26,12 +26,25 @@ import { Terms } from './pages/Terms'
 import { Privacy } from './pages/Privacy'
 import { Docs } from './pages/Docs'
 import { Profile } from './pages/Profile'
+import { Blog } from '@shared/blog/Blog'
+import { BlogEditor } from '@shared/blog/BlogEditor'
+import { BlogPostPage } from '@shared/blog/BlogPostPage'
+import { BlogProvider, type BlogHost } from '@shared/blog/BlogContext'
+import { Markdown } from './components/Markdown'
+
+// One blog, both apps: same posts, same API. See shared/blog/.
+const BLOG_HOST: BlogHost = {
+  Markdown,
+  appName: 'OpenAPK',
+  router: { Link, useParams, useNavigate, useSearchParams },
+}
 
 export default function App() {
   return (
     <AuthProvider {...oidcConfig}>
       <StaleSessionRecovery />
       <BrowserRouter>
+        <BlogProvider value={BLOG_HOST}>
         <Routes>
           {/* Public marketing landing — no auth required. */}
           <Route path="/" element={<Landing />} />
@@ -55,6 +68,8 @@ export default function App() {
             {/* Docs: anonymous-readable so prospective users can read them
                 before signing in. Content is shared with OpenBin. */}
             <Route path="/docs/*" element={<Docs />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
           </Route>
 
           {/* Print view is chrome-free (no Layout) so what you see is what you print. */}
@@ -77,6 +92,8 @@ export default function App() {
             <Route path="/projects" element={<Projects />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/messages/:id" element={<Messages />} />
+            <Route path="/blog/new" element={<BlogEditor />} />
+            <Route path="/blog/:id/edit" element={<BlogEditor />} />
             <Route path="/projects/:id" element={<ProjectView />} />
             <Route path="/projects/:id/report" element={<Report />} />
             {/* Settings is a tabbed page (was a navbar dropdown); each tab
@@ -91,6 +108,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        </BlogProvider>
       </BrowserRouter>
     </AuthProvider>
   )

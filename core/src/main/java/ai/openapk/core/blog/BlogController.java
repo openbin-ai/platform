@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -31,10 +32,12 @@ import java.util.UUID;
 public class BlogController {
 
     private final BlogService service;
+    private final BlogImageService images;
     private final CurrentUserService currentUser;
 
-    public BlogController(BlogService service, CurrentUserService currentUser) {
+    public BlogController(BlogService service, BlogImageService images, CurrentUserService currentUser) {
         this.service = service;
+        this.images = images;
         this.currentUser = currentUser;
     }
 
@@ -42,6 +45,23 @@ public class BlogController {
     @GetMapping
     public List<BlogPostSummary> mine() {
         return service.mine(currentUser.current());
+    }
+
+    /** One of the caller's own posts by id — what the editor loads. */
+    @GetMapping("/{id}")
+    public BlogPostDetail one(@PathVariable UUID id) {
+        return service.ownById(currentUser.current(), id);
+    }
+
+    /**
+     * Upload an image into one of the caller's posts. Returns the path to put
+     * in the markdown; the frontend prefixes the API origin when rendering.
+     */
+    @PostMapping("/{id}/images")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BlogImageService.Uploaded uploadImage(@PathVariable UUID id,
+                                                 @RequestParam("file") MultipartFile file) {
+        return images.upload(currentUser.current(), id, file);
     }
 
     @PostMapping

@@ -206,6 +206,15 @@ function RowText({ kind, payload }: { kind: string; payload: NotificationPayload
   if (kind === 'REPLY_TO_MY_COMMENT') {
     return <>{actor} replied to your comment on <em className="not-italic text-zinc-100">{payload.reportTitle ?? 'a report'}</em>.</>
   }
+  if (kind === 'COMMENT_ON_MY_POST') {
+    return <>{actor} commented on your post <em className="not-italic text-zinc-100">{payload.postTitle ?? ''}</em>.</>
+  }
+  if (kind === 'REPLY_TO_MY_POST_COMMENT') {
+    return <>{actor} replied to your comment on <em className="not-italic text-zinc-100">{payload.postTitle ?? 'a post'}</em>.</>
+  }
+  if (kind === 'NEW_POST_BY_FOLLOWED') {
+    return <>{actor} published <em className="not-italic text-zinc-100">{payload.postTitle ?? 'a new post'}</em>.</>
+  }
   if (kind === 'COLLABORATOR_INVITE') {
     const role = payload.role === 'EDITOR' ? 'an editor' : 'a viewer'
     return <>{actor} invited you to <em className="not-italic text-zinc-100">{payload.projectName ?? 'a project'}</em> as {role}.</>

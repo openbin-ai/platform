@@ -1,7 +1,12 @@
 package ai.openapk.core.blog;
 
 import ai.openapk.core.auth.User;
+import ai.openapk.core.blog.dto.BlogFeedPage;
 import ai.openapk.core.blog.dto.BlogPostDetail;
+import ai.openapk.core.blog.dto.BlogTagCount;
+import ai.openapk.core.notifications.NotificationService;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import ai.openapk.core.blog.dto.BlogPostRequest;
 import ai.openapk.core.blog.dto.BlogPostSummary;
 import ai.openapk.core.reports.CommunityService;
@@ -12,7 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,11 +48,107 @@ public class BlogService {
     private final PostVoteRepository votes;
     private final ReportCommentRepository comments;
 
+    private final BlogImageService images;
+    private final NamedParameterJdbcTemplate jdbc;
+    private final NotificationService notifications;
+
+    /** Max tags per post; more than this stops being a classification. */
+    static final int MAX_TAGS = 5;
+    static final int MAX_PAGE_SIZE = 50;
+
     public BlogService(BlogPostRepository posts, PostVoteRepository votes,
-                       ReportCommentRepository comments) {
+                       ReportCommentRepository comments, BlogImageService images,
+                       NamedParameterJdbcTemplate jdbc, NotificationService notifications) {
         this.posts = posts;
         this.votes = votes;
         this.comments = comments;
+        this.images = images;
+        this.jdbc = jdbc;
+        this.notifications = notifications;
+    }
+
+    /** Feed filters. Every field optional; see {@link #feedPage}. */
+    public record FeedQuery(String sort, String window, String tag, String q,
+                            boolean following, int page, int size) {}
+
+    /**
+     * The feed with filters and paging.
+     *
+     * <ul>
+     *   <li>{@code sort=latest} (default) newest first; {@code top} by upvotes
+     *       within {@code window} (week|month|year|all, default week).</li>
+     *   <li>{@code q}: full-text (websearch syntax: quotes, OR, -word); ranked
+     *       by relevance unless sort=top.</li>
+     *   <li>{@code tag}: posts carrying that tag.</li>
+     *   <li>{@code following}: only authors the viewer follows (needs a viewer).</li>
+     * </ul>
+     * Selects ids in SQL, then reuses {@link #summarize} so cards are built
+     * one way everywhere.
+     */
+    @Transactional(readOnly = true)
+    public BlogFeedPage feedPage(FeedQuery fq, User viewerOrNull) {
+        int size = Math.max(1, Math.min(fq.size() <= 0 ? 20 : fq.size(), MAX_PAGE_SIZE));
+        int page = Math.max(0, Math.min(fq.page(), 500));
+        boolean top = "top".equalsIgnoreCase(fq.sort());
+        String q = fq.q() == null ? "" : fq.q().strip();
+        if (q.length() > 200) q = q.substring(0, 200);
+        String tag = normalizeTag(fq.tag());
+
+        var sql = new StringBuilder("SELECT p.id FROM blog_posts p WHERE p.published_at IS NOT NULL");
+        var params = new MapSqlParameterSource();
+        if (tag != null) {
+            sql.append(" AND p.tags @> ARRAY[CAST(:tag AS text)]");
+            params.addValue("tag", tag);
+        }
+        if (!q.isEmpty()) {
+            sql.append(" AND p.search @@ websearch_to_tsquery('english', :q)");
+            params.addValue("q", q);
+        }
+        if (fq.following()) {
+            if (viewerOrNull == null) return new BlogFeedPage(List.of(), page, false);
+            sql.append(" AND p.author_id IN (SELECT f.followee_id FROM follows f WHERE f.follower_id = :viewer)");
+            params.addValue("viewer", viewerOrNull.getId());
+        }
+        if (top) {
+            Duration window = switch (fq.window() == null ? "week" : fq.window().toLowerCase(Locale.ROOT)) {
+                case "month" -> Duration.ofDays(30);
+                case "year" -> Duration.ofDays(365);
+                case "all" -> null;
+                default -> Duration.ofDays(7);
+            };
+            if (window != null) {
+                sql.append(" AND p.published_at >= :since");
+                params.addValue("since", java.sql.Timestamp.from(Instant.now().minus(window)));
+            }
+            sql.append(" ORDER BY (SELECT count(*) FROM post_votes v WHERE v.post_id = p.id) DESC, p.published_at DESC");
+        } else if (!q.isEmpty()) {
+            sql.append(" ORDER BY ts_rank(p.search, websearch_to_tsquery('english', :q)) DESC, p.published_at DESC");
+        } else {
+            sql.append(" ORDER BY p.published_at DESC");
+        }
+        // One extra row tells us whether another page exists.
+        sql.append(" LIMIT :limit OFFSET :offset");
+        params.addValue("limit", size + 1);
+        params.addValue("offset", page * size);
+
+        List<UUID> ids = jdbc.queryForList(sql.toString(), params, UUID.class);
+        boolean hasMore = ids.size() > size;
+        if (hasMore) ids = ids.subList(0, size);
+
+        Map<UUID, BlogPost> byId = new HashMap<>();
+        for (BlogPost p : posts.findAllById(ids)) byId.put(p.getId(), p);
+        List<BlogPost> ordered = ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        return new BlogFeedPage(summarize(ordered, viewerOrNull), page, hasMore);
+    }
+
+    /** Most-used tags on published posts: the feed's tag bar. */
+    @Transactional(readOnly = true)
+    public List<BlogTagCount> topTags(int limit) {
+        return jdbc.query(
+                "SELECT t AS tag, count(*) AS n FROM blog_posts p, unnest(p.tags) AS t"
+                        + " WHERE p.published_at IS NOT NULL GROUP BY t ORDER BY n DESC, t LIMIT :limit",
+                new MapSqlParameterSource("limit", Math.max(1, Math.min(limit, 100))),
+                (rs, i) -> new BlogTagCount(rs.getString("tag"), rs.getLong("n")));
     }
 
     // ─── reads ──────────────────────────────────────────────────────────
@@ -83,6 +187,12 @@ public class BlogService {
         return detail(post, viewerOrNull, mine);
     }
 
+    /** One of the caller's own posts by id, drafts included — the editor's load. */
+    @Transactional(readOnly = true)
+    public BlogPostDetail ownById(User caller, UUID id) {
+        return detail(own(caller, id), caller, true);
+    }
+
     // ─── writes ─────────────────────────────────────────────────────────
 
     /** Create a draft. Nothing is public until {@link #publish} runs. */
@@ -94,6 +204,9 @@ public class BlogService {
         post.setSummary(blankToNull(req.summary()));
         post.setBodyMd(req.bodyMd());
         post.setSlug(uniqueSlug(req.title()));
+        post.setTags(normalizeTags(req.tags()));
+        // No cover on create: it must be one of the post's own images, and
+        // the post has no id (and so no images) yet.
         return detail(posts.save(post), author, true);
     }
 
@@ -103,25 +216,46 @@ public class BlogService {
         post.setTitle(req.title().strip());
         post.setSummary(blankToNull(req.summary()));
         post.setBodyMd(req.bodyMd());
-        // Slug intentionally NOT recomputed: it's the post's public identity
-        // once published, and silently moving it breaks every shared link.
+        post.setCoverImageUrl(validCover(post.getId(), req.coverImageUrl()));
+        post.setTags(normalizeTags(req.tags()));
+        // Slug intentionally NOT recomputed here: it's settled once at first
+        // publish (see publish) and frozen after, because moving it breaks
+        // every shared link.
         return detail(posts.save(post), caller, true);
     }
 
     @Transactional
     public BlogPostDetail publish(User caller, UUID id, boolean publish) {
         BlogPost post = own(caller, id);
+        if (publish && (post.getBodyMd() == null || post.getBodyMd().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "a post needs some body text before it can be published");
+        }
+        boolean firstPublish = false;
         if (publish && !post.isPublished()) {
+            if (!post.isSlugFrozen()) {
+                firstPublish = true;
+                // First publish: the slug follows the FINAL title, not
+                // whatever the title was when autosave created the draft.
+                String base = slugify(post.getTitle());
+                if (!base.equals(post.getSlug())) post.setSlug(uniqueSlug(post.getTitle()));
+                post.setSlugFrozen(true);
+            }
             post.setPublishedAt(Instant.now());
         } else if (!publish) {
             post.setPublishedAt(null);
         }
-        return detail(posts.save(post), caller, true);
+        BlogPost saved = posts.save(post);
+        // Followers hear about a post once: unpublish/republish doesn't
+        // re-notify (that would be a spam lever).
+        if (firstPublish) notifications.notifyFollowersOfNewPost(caller, saved);
+        return detail(saved, caller, true);
     }
 
     @Transactional
     public void delete(User caller, UUID id) {
-        posts.delete(own(caller, id));
+        BlogPost post = own(caller, id);
+        posts.delete(post);
+        images.deleteAll(post.getAuthor().getId(), post.getId());
     }
 
     /**
@@ -188,7 +322,9 @@ public class BlogService {
                 myVotes.contains(p.getId()),
                 viewerId != null && viewerId.equals(p.getAuthor().getId()),
                 !p.isPublished(),
-                readingMinutes(p.getBodyMd())
+                readingMinutes(p.getBodyMd()),
+                p.getCoverImageUrl(),
+                List.copyOf(p.getTags())
         )).toList();
     }
 
@@ -217,7 +353,9 @@ public class BlogService {
                 viewerId != null && votes.existsById(new PostVote.Id(viewerId, p.getId())),
                 mine,
                 !p.isPublished(),
-                readingMinutes(p.getBodyMd())
+                readingMinutes(p.getBodyMd()),
+                p.getCoverImageUrl(),
+                List.copyOf(p.getTags())
         );
     }
 
@@ -281,6 +419,43 @@ public class BlogService {
         String email = u.getEmail();
         if (email != null && email.contains("@")) return email.substring(0, email.indexOf('@'));
         return "anonymous researcher";
+    }
+
+    /**
+     * Visible for testing. A cover must be one of this post's own images, so
+     * the hero/og:image can never be pointed at an arbitrary URL.
+     */
+    static String validCover(UUID postId, String url) {
+        if (url == null || url.isBlank()) return null;
+        String prefix = BlogImageService.publicPath(postId, "");
+        String name = url.startsWith(prefix) ? url.substring(prefix.length()) : "";
+        if (!name.matches("^[0-9a-f-]{36}\\.(png|jpg|gif|webp)$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cover must be an image uploaded to this post");
+        }
+        return url;
+    }
+
+    /** Visible for testing. "#Malware Analysis" -> "malware-analysis"; null if nothing usable. */
+    static String normalizeTag(String raw) {
+        if (raw == null) return null;
+        String t = raw.toLowerCase(Locale.ROOT).strip().replaceFirst("^#+", "");
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        t = t.replaceAll("[\\s_]+", "-").replaceAll("[^a-z0-9+.#-]", "").replaceAll("-{2,}", "-")
+                .replaceAll("^[-.]+|[-.]+$", "");
+        if (t.length() > 30) t = t.substring(0, 30).replaceAll("[-.]+$", "");
+        return t.isEmpty() ? null : t;
+    }
+
+    /** Visible for testing. Normalized, deduped, order kept, capped at {@link #MAX_TAGS}. */
+    static List<String> normalizeTags(List<String> raw) {
+        if (raw == null) return new ArrayList<>();
+        var out = new LinkedHashSet<String>();
+        for (String r : raw) {
+            String t = normalizeTag(r);
+            if (t != null) out.add(t);
+            if (out.size() == MAX_TAGS) break;
+        }
+        return new ArrayList<>(out);
     }
 
     private static String blankToNull(String s) {

@@ -45,13 +45,16 @@ public class NotificationService {
     private final EmailService email;
     private final NotificationRepository notifRepo;
     private final ObjectMapper mapper;
+    private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
 
     public NotificationService(UserEmailPrefsRepository prefsRepo, EmailService email,
-                               NotificationRepository notifRepo, ObjectMapper mapper) {
+                               NotificationRepository notifRepo, ObjectMapper mapper,
+                               org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc) {
         this.prefsRepo = prefsRepo;
         this.email = email;
         this.notifRepo = notifRepo;
         this.mapper = mapper;
+        this.jdbc = jdbc;
     }
 
     // ----------------------------------------------------------------------
@@ -163,10 +166,9 @@ public class NotificationService {
     }
 
     /**
-     * "X commented on your post." In-app only: the email templates take a
-     * report id to build their link and a post has none. Reuses the
+     * "X commented on your post." In-app + email. Reuses the
      * comment-on-my-report preference toggle rather than inventing a second
-     * switch for the same intent — one "someone commented on my writing"
+     * switch for the same intent: one "someone commented on my writing"
      * setting is what a user expects to control both.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -174,18 +176,60 @@ public class NotificationService {
         if (postAuthor == null || commenter == null || post == null) return;
         if (postAuthor.getId().equals(commenter.getId())) return;
         if (!getOrDefault(postAuthor.getId()).isNotifyCommentOnMyReport()) return;
+        if (hasEmail(postAuthor)) {
+            safeSend("comment-on-my-post", () ->
+                    email.sendCommentOnMyPost(postAuthor.getEmail(),
+                            displayNameFor(commenter), post.getTitle(), post.getSlug()));
+        }
         var payload = actorPayload(commenter);
         payload.put("postId", post.getId().toString());
         payload.put("postTitle", post.getTitle());
         createInApp(postAuthor, "COMMENT_ON_MY_POST", payload, "/blog/" + post.getSlug());
     }
 
-    /** "X replied to your comment on post Y." In-app only, same reasoning. */
+    /**
+     * "X published a new post" to every follower of X. In-app only: an email
+     * per post to every follower is a newsletter, not a notification. One
+     * INSERT ... SELECT so a widely followed author costs one statement, not
+     * one row write per follower. Runs in the caller's transaction, so an
+     * aborted publish leaves no notifications behind. Gated by the
+     * new-follower preference (the closest "people I follow" switch).
+     */
+    public void notifyFollowersOfNewPost(User author, BlogPost post) {
+        if (author == null || post == null) return;
+        try {
+            var payload = actorPayload(author);
+            payload.put("postId", post.getId().toString());
+            payload.put("postTitle", post.getTitle());
+            int n = jdbc.update("""
+                    INSERT INTO notifications (id, user_id, kind, payload, link, created_at)
+                    SELECT gen_random_uuid(), f.follower_id, 'NEW_POST_BY_FOLLOWED',
+                           CAST(:payload AS jsonb), :link, now()
+                    FROM follows f
+                    LEFT JOIN user_email_preferences p ON p.user_id = f.follower_id
+                    WHERE f.followee_id = :author
+                      AND COALESCE(p.notify_new_follower, TRUE)
+                    """, new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+                    .addValue("payload", mapper.writeValueAsString(payload))
+                    .addValue("link", "/blog/" + post.getSlug())
+                    .addValue("author", author.getId()));
+            log.info("[notify] new post {} fanned out to {} followers", post.getId(), n);
+        } catch (RuntimeException e) {
+            log.warn("[notify] new-post fan-out failed post={}: {}", post.getId(), e.toString());
+        }
+    }
+
+    /** "X replied to your comment on post Y." In-app + email, same toggle as report replies. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyReplyToMyPostComment(User parentAuthor, User replier, BlogPost post) {
         if (parentAuthor == null || replier == null || post == null) return;
         if (parentAuthor.getId().equals(replier.getId())) return;
         if (!getOrDefault(parentAuthor.getId()).isNotifyReplyToMyComment()) return;
+        if (hasEmail(parentAuthor)) {
+            safeSend("reply-to-my-post-comment", () ->
+                    email.sendReplyToMyPostComment(parentAuthor.getEmail(),
+                            displayNameFor(replier), post.getTitle(), post.getSlug()));
+        }
         var payload = actorPayload(replier);
         payload.put("postId", post.getId().toString());
         payload.put("postTitle", post.getTitle());
