@@ -195,7 +195,7 @@ export const DOC_SECTIONS: DocSection[] = [
             <H2>Then</H2>
             <Bullets
               items={[
-                <>Open the <Kbd>{isApk(ctx) ? 'Analysis' : 'AI Analysis'}</Kbd> tab on the right and click <Kbd>Run {isApk(ctx) ? 'Analysis' : 'analysis'}</Kbd> for a first pass: summary, hotspots, IoCs, next steps.</>,
+                <>Open <Kbd>Analysis</Kbd> on the right and click <Kbd>Run {isApk(ctx) ? 'Analysis' : 'analysis'}</Kbd> for a first pass: summary, hotspots, IoCs, next steps.</>,
                 <>Open the <Kbd>BINNY</Kbd> tab and ask what a {isApk(ctx) ? 'file' : 'function'} does.</>,
                 <>Read <L ctx={ctx} to="/docs/workspace/navigating-code">navigating code</L> for the rest of the workspace.</>,
               ]}
@@ -480,17 +480,20 @@ This app ships 3 native libraries — open the project's Native tab to decompile
                   <>Rename the function with <Kbd>Rename</Kbd> next to its name; double-click a variable to rename it. See <L ctx={ctx} to="/docs/workspace/renames-and-deobfuscation">renames and deobfuscation</L>.</>,
                 ]}
               />
-              <H2>Right: the inspector</H2>
+              <H2>Right: the panels</H2>
               <P>
-                Tabs: <Kbd>AI Analysis</Kbd>, <Kbd>Xrefs</Kbd>, <Kbd>Chain</Kbd>, <Kbd>Network</Kbd>, <Kbd>BINNY</Kbd>, <Kbd>Crypto</Kbd>,{' '}
-                <Kbd>Renames</Kbd>, <Kbd>Report</Kbd>, <Kbd>Gallery</Kbd>, <Kbd>Highlights</Kbd>, <Kbd>Strings</Kbd>, <Kbd>Imports</Kbd>,{' '}
-                <Kbd>Chat</Kbd>, <Kbd>Tools</Kbd>. Drag the edge to resize. Each has its own page in this section.
+                The list at the right edge always shows every panel: <Kbd>Analysis</Kbd>, <Kbd>BINNY</Kbd>, <Kbd>Xrefs</Kbd>,{' '}
+                <Kbd>Call chain</Kbd>, <Kbd>Strings</Kbd>, <Kbd>Imports</Kbd>, <Kbd>Network</Kbd>, <Kbd>Crypto</Kbd>, <Kbd>Memory</Kbd>,{' '}
+                <Kbd>Renames</Kbd>, <Kbd>Highlights</Kbd>, <Kbd>Gallery</Kbd>, <Kbd>Report</Kbd>, <Kbd>Team chat</Kbd>, <Kbd>Tools</Kbd>.
+                Click one to open it and click it again to close it and give the code more room. Closing a panel keeps its
+                contents. Drag the panel’s edge to resize.
               </P>
               <H2>Header</H2>
               <P>
-                <Kbd>← Project</Kbd> goes to the project overview. Badges show the active sample, your role, and fork status.
-                Editors get <Kbd>＋ Sample</Kbd>; everyone gets the screenshot buttons <Kbd>📷</Kbd> and <Kbd>📸</Kbd>; owners get the
-                visibility toggle and <Kbd>Share</Kbd>. <Kbd>Report ↗</Kbd> opens the full report page.
+                Inside a project one slim bar replaces the site navigation; the menu at its right end has the site links, messages,
+                theme and sign out. The project name and <Kbd>Overview</Kbd> open the project overview. The bar also shows the
+                active sample, your role and fork status. Editors get <Kbd>Add sample</Kbd>; everyone gets the two screenshot buttons
+                (crop and camera); owners get the visibility toggle and <Kbd>Share</Kbd>. <Kbd>Report</Kbd> opens the full report page.
               </P>
             </>
           ),
@@ -505,7 +508,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
           <>
             <Clicks
               items={[
-                <>Open <Kbd>{isApk(ctx) ? 'Analysis' : 'AI Analysis'}</Kbd> on the right.</>,
+                <>Open <Kbd>Analysis</Kbd> on the right.</>,
                 <>Pick a mode: <Kbd>{isApk(ctx) ? 'Malware Analysis' : 'Malware analysis'}</Kbd> or <Kbd>{isApk(ctx) ? 'Vulnerability Research' : 'Vulnerability research'}</Kbd>. It changes the questions the model is asked and the report template that fits.</>,
                 <>Pick a Credential and a Model.</>,
                 <>Click <Kbd>Run {isApk(ctx) ? 'Analysis' : 'analysis'}</Kbd>. Editors only. The result is stored on the project for everyone with access.</>,
@@ -569,9 +572,9 @@ This app ships 3 native libraries — open the project's Native tab to decompile
         image: { key: 'graph', alt: 'The call graph page with a root function and its callers and callees' },
         body: () => (
           <>
-            <H2>Chain tab</H2>
+            <H2>Call chain panel</H2>
             <P>
-              <Kbd>Chain</Kbd> shows the current function as <Kbd>Root</Kbd> with <Kbd>Callers</Kbd> above and <Kbd>Callees</Kbd> below,
+              <Kbd>Call chain</Kbd> shows the current function as <Kbd>Root</Kbd> with <Kbd>Callers</Kbd> above and <Kbd>Callees</Kbd> below,
               one to five levels deep. <Kbd>✨ Narrate with AI</Kbd> asks your model to explain the chain in prose; the text stays
               in this browser. <Kbd>＋ Report</Kbd> appends the chain as a Markdown section to the project report.
             </P>
@@ -580,6 +583,12 @@ This app ships 3 native libraries — open the project's Native tab to decompile
               <Kbd>Call Graph ↗</Kbd> opens a full-screen graph. Pick the <Kbd>Root</Kbd>, set <Kbd>Callee depth</Kbd> and{' '}
               <Kbd>Caller depth</Kbd>, toggle <Kbd>Show externals</Kbd> and <Kbd>Show thunks</Kbd>, flip the <Kbd>Direction</Kbd>.
               Click a node for its details and <Kbd>Recenter here</Kbd>. <Kbd>← Code</Kbd> takes you back.
+            </P>
+            <P>
+              <Kbd>Show in nodes</Kbd> switches every node between <Kbd>Names</Kbd>, <Kbd>Disassembly</Kbd> and{' '}
+              <Kbd>Pseudocode</Kbd>, so you can read a call path without leaving the graph. <Kbd>Lines per node</Kbd> sets how
+              much of each function is drawn; select a node to read the whole listing on the right. Code views draw at
+              most 80 functions, so lower the depth on large binaries.
             </P>
           </>
         ),
@@ -626,8 +635,8 @@ This app ships 3 native libraries — open the project's Native tab to decompile
             <H2>Capture</H2>
             <Bullets
               items={[
-                <><Kbd>📸</Kbd> captures a region of the screen through the browser’s screen picker. Panels marked as chrome hide themselves during the grab. Drag on the image to crop, then <Kbd>Confirm crop</Kbd> or <Kbd>Use full image</Kbd>.</>,
-                <><Kbd>📷</Kbd> takes an image you already have: paste with <Kbd>Ctrl/Cmd + V</Kbd>, drop a file, <Kbd>📋 Paste from clipboard</Kbd> or <Kbd>📁 Browse…</Kbd>.</>,
+                <>The crop button captures a region of the screen through the browser’s screen picker. Panels marked as chrome hide themselves during the grab. Drag on the image to crop, then <Kbd>Confirm crop</Kbd> or <Kbd>Use full image</Kbd>.</>,
+                <>The camera button takes an image you already have: paste with <Kbd>Ctrl/Cmd + V</Kbd>, drop a file, <Kbd>📋 Paste from clipboard</Kbd> or <Kbd>📁 Browse…</Kbd>.</>,
               ]}
             />
             <H2>Annotate</H2>
@@ -1165,7 +1174,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
           <>
             <P>
               Every project has one report. Edit it in the <Kbd>Report</Kbd> tab beside the code or in the full page behind{' '}
-              <Kbd>Report ↗</Kbd>. Both are the same editor.
+              <Kbd>Report</Kbd> at the top. Both are the same editor.
             </P>
             <H2>Sections</H2>
             <Bullets
@@ -1195,7 +1204,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
               }
             />
             <P>
-              BINNY light’s <Code>write_report_section</Code> and the Chain tab’s <Kbd>＋ Report</Kbd> add to the same sections, and the
+              BINNY light’s <Code>write_report_section</Code> and the Call chain panel’s <Kbd>＋ Report</Kbd> add to the same sections, and the
               editor refreshes when they do, unless you have unsaved edits.
             </P>
           </>
@@ -1422,7 +1431,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
             <P>
               After you solve, attach a writeup: pick one of your public projects, typically your fork of the challenge with the report
               filled in, and <Kbd>Attach</Kbd>. Private projects are refused; make it public first. Writeups unlock for everyone when the week
-              closes. New challenges and first bloods are announced on the <Ext href="https://discord.gg/HQsCZBHXwc">Discord</Ext>.
+              closes. New challenges and first bloods are announced on the <Ext href="https://discord.gg/qTu9NFFnjs">Discord</Ext>.
               Your CTF points and first bloods show on your <L ctx={ctx} to="/docs/account/profile">profile</L>.
             </P>
           </>
@@ -1474,7 +1483,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
               <>
                 <H2>Overview</H2>
                 <P>
-                  <Kbd>← Project</Kbd> in the workspace header, or the project’s name in Projects, opens the overview: an editable name and{' '}
+                  <Kbd>Overview</Kbd> at the top of the workspace, or the project’s name in Projects, opens the overview: an editable name and{' '}
                   <Kbd>Description</Kbd> (what the sample is, where it came from), a <Kbd>Status</Kbd> card with the workflow state (New,
                   Triaging, Analyzing, Drafting report, and Published once the report is locked) and the file facts, an <Kbd>Access</Kbd> card
                   with <Kbd>Share…</Kbd>, the visibility toggle and the member roster, the <Kbd>Samples</Kbd> list, and the team chat.
@@ -1484,7 +1493,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
             )}
             <H2>Team chat</H2>
             <P>
-              The <Kbd>Chat</Kbd> tab in the workspace{isApk(ctx) ? '' : ' and the chat on the overview page'} is one conversation per project.
+              The <Kbd>Team chat</Kbd> panel in the workspace{isApk(ctx) ? '' : ' and the chat on the overview page'} is one conversation per project.
               Everyone on the roster can read and post; nobody else can. It uses the same messaging as direct messages and shows up in
               your <Kbd>Messages</Kbd> inbox alongside them. Set the project’s workflow state in the header so the team sees where things stand.
             </P>
@@ -1704,7 +1713,7 @@ This app ships 3 native libraries — open the project's Native tab to decompile
               ]}
             />
             <P>
-              Still stuck? The <Ext href="https://discord.gg/HQsCZBHXwc">Discord</Ext> is where most questions get answered, and bugs go to{' '}
+              Still stuck? The <Ext href="https://discord.gg/qTu9NFFnjs">Discord</Ext> is where most questions get answered, and bugs go to{' '}
               <Ext href="https://github.com/openbin-ai/platform/issues">GitHub issues</Ext>.
             </P>
           </>

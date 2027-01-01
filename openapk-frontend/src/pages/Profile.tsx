@@ -101,9 +101,9 @@ export function Profile() {
         Your display name appears next to any reports you publish to the community.
       </p>
 
-      <section className="mb-6 rounded border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="mb-6 rounded-sm border border-zinc-800 bg-zinc-900/40 p-4">
         <h2 className="mb-3 text-sm font-medium text-zinc-200">How you appear publicly</h2>
-        <div className="flex items-center gap-3 rounded border border-zinc-800 bg-zinc-950 p-3">
+        <div className="flex items-center gap-3 rounded-sm border border-zinc-800 bg-zinc-950 p-3">
           <Gravatar emailMd5={me.emailMd5} size={40} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm text-zinc-100">{previewName}</div>
@@ -114,7 +114,7 @@ export function Profile() {
         </div>
       </section>
 
-      <section className="rounded border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="rounded-sm border border-zinc-800 bg-zinc-900/40 p-4">
         <label className="block text-sm font-medium text-zinc-200">Display name</label>
         <p className="mt-0.5 text-xs text-zinc-500">
           Leave blank to fall back to the name in your sign-in profile.
@@ -125,7 +125,7 @@ export function Profile() {
           onChange={(e) => setDraft(e.target.value)}
           maxLength={60}
           placeholder={me.email?.split('@')[0] ?? 'anonymous researcher'}
-          className="mt-2 w-full rounded border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
+          className="mt-2 w-full rounded-sm border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
         />
         <div className="mt-3 flex items-center justify-between">
           <div className="text-xs text-zinc-500">
@@ -136,7 +136,7 @@ export function Profile() {
             <button
               onClick={save}
               disabled={!dirty || saving}
-              className="rounded border border-purple-700 bg-purple-950/60 px-4 py-1.5 text-sm text-purple-200 hover:bg-purple-900/60 disabled:opacity-40"
+              className="rounded-sm border border-purple-700 bg-purple-950/60 px-4 py-1.5 text-sm text-purple-200 hover:bg-purple-900/60 disabled:opacity-40"
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
@@ -148,7 +148,7 @@ export function Profile() {
       {/* Bio + links show on the author byline of blog posts, which both apps share. */}
       <SocialLinksEditor kind="APK" accent="purple" />
 
-      <section className="mt-6 rounded border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="mt-6 rounded-sm border border-zinc-800 bg-zinc-900/40 p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-sm font-medium text-zinc-200">Public credit</h2>
@@ -221,7 +221,7 @@ function AccountDangerZone({ email }: { email: string | null }) {
   }, [api, auth, typed])
 
   return (
-    <section className="mt-10 rounded border border-red-900/60 bg-red-950/20 p-4">
+    <section className="mt-10 rounded-sm border border-red-900/60 bg-red-950/20 p-4">
       <h2 className="text-sm font-medium text-red-300">Delete account</h2>
       <p className="mt-1 text-xs text-zinc-400">
         Permanently deletes your account and all private data — your projects and
@@ -241,12 +241,12 @@ function AccountDangerZone({ email }: { email: string | null }) {
           onChange={(e) => setConfirm(e.target.value)}
           placeholder="DELETE"
           autoComplete="off"
-          className="flex-1 rounded border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-red-600 focus:outline-none"
+          className="flex-1 rounded-sm border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-red-600 focus:outline-none"
         />
         <button
           onClick={() => void remove()}
           disabled={!canDelete || busy}
-          className="rounded border border-red-700 bg-red-900/40 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-800/50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-sm border border-red-700 bg-red-900/40 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-800/50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? 'Deleting…' : 'Delete my account'}
         </button>

@@ -40,42 +40,69 @@ public class BlogShareService {
         return appBase() + "/blog/" + slug;
     }
 
+    /**
+     * Brand card used when a post has no cover. Hosted on the landing site
+     * (1200x630). Without any og:image, X shows no card at all and Discord a
+     * bare text embed, which is what made shared posts look like plain links.
+     */
+    static final String FALLBACK_IMAGE = "https://openbin.ai/og-image.png";
+
+    /**
+     * Link-preview page for one post. {@code apk} says which app the link was
+     * shared from, so og:url, the refresh target and the site name point back
+     * at that app (the blog is shared, the domains are not). The canonical is
+     * always OpenBin's copy, so search engines see one post instead of two.
+     */
     @Transactional(readOnly = true)
-    public String shareHtml(String slug) {
+    public String shareHtml(String slug, boolean apk) {
         BlogPost p = posts.findBySlug(slug)
                 .filter(BlogPost::isPublished)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "post not found"));
         User a = p.getAuthor();
-        String url = postUrl(p.getSlug());
-        String desc = description(p);
-        String image = p.getCoverImageUrl() == null ? null : apiBase() + p.getCoverImageUrl();
-        String author = displayName(a);
+        return render(new Card(p.getTitle(), description(p), p.getSlug(), p.getPublishedAt().toString(),
+                displayName(a), a.getXUser(), p.getCoverImageUrl()), apk);
+    }
 
-        StringBuilder h = new StringBuilder(1024);
+    /** What a preview needs from a post; split out so rendering is testable without the database. */
+    record Card(String title, String description, String slug, String publishedAt,
+                String author, String xUser, String coverPath) {}
+
+    String render(Card c, boolean apk) {
+        String site = apk ? "OpenAPK" : "OpenBin";
+        String url = (apk ? apkBase() : appBase()) + "/blog/" + c.slug();
+        boolean cover = c.coverPath() != null && !c.coverPath().isBlank();
+        String image = cover ? apiBase() + c.coverPath() : FALLBACK_IMAGE;
+
+        StringBuilder h = new StringBuilder(1536);
         h.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        h.append("<title>").append(esc(p.getTitle())).append(" — OpenBin</title>");
-        meta(h, "name", "description", desc);
-        h.append("<link rel=\"canonical\" href=\"").append(esc(url)).append("\">");
+        h.append("<title>").append(esc(c.title())).append(" — ").append(site).append("</title>");
+        meta(h, "name", "description", c.description());
+        h.append("<link rel=\"canonical\" href=\"").append(esc(postUrl(c.slug()))).append("\">");
         meta(h, "property", "og:type", "article");
-        meta(h, "property", "og:site_name", "OpenBin");
-        meta(h, "property", "og:title", p.getTitle());
-        meta(h, "property", "og:description", desc);
+        meta(h, "property", "og:site_name", site);
+        meta(h, "property", "og:title", c.title());
+        meta(h, "property", "og:description", c.description());
         meta(h, "property", "og:url", url);
-        if (image != null) meta(h, "property", "og:image", image);
-        meta(h, "property", "article:published_time", p.getPublishedAt().toString());
-        meta(h, "property", "article:author", author);
-        meta(h, "name", "author", author);
-        meta(h, "name", "twitter:card", image != null ? "summary_large_image" : "summary");
-        meta(h, "name", "twitter:title", p.getTitle());
-        meta(h, "name", "twitter:description", desc);
-        if (image != null) meta(h, "name", "twitter:image", image);
-        if (a.getXUser() != null && a.getXUser().matches("^[A-Za-z0-9_]{1,15}$")) {
-            meta(h, "name", "twitter:creator", "@" + a.getXUser());
+        meta(h, "property", "og:image", image);
+        meta(h, "property", "og:image:alt", cover ? c.title() : site + " research blog");
+        if (!cover) {
+            meta(h, "property", "og:image:width", "1200");
+            meta(h, "property", "og:image:height", "630");
         }
-        // Humans land here only if a share button used this URL directly.
+        meta(h, "property", "article:published_time", c.publishedAt());
+        meta(h, "property", "article:author", c.author());
+        meta(h, "name", "author", c.author());
+        meta(h, "name", "twitter:card", "summary_large_image");
+        meta(h, "name", "twitter:title", c.title());
+        meta(h, "name", "twitter:description", c.description());
+        meta(h, "name", "twitter:image", image);
+        if (c.xUser() != null && c.xUser().matches("^[A-Za-z0-9_]{1,15}$")) {
+            meta(h, "name", "twitter:creator", "@" + c.xUser());
+        }
+        // Humans only land here from an old API share link; send them on.
         h.append("<meta http-equiv=\"refresh\" content=\"0;url=").append(esc(url)).append("\">");
         h.append("</head><body><p><a href=\"").append(esc(url)).append("\">")
-                .append(esc(p.getTitle())).append("</a> by ").append(esc(author)).append("</p></body></html>");
+                .append(esc(c.title())).append("</a> by ").append(esc(c.author())).append("</p></body></html>");
         return h.toString();
     }
 
@@ -150,9 +177,14 @@ public class BlogShareService {
         return b.toString();
     }
 
-    private String appBase() {
+    public String appBase() {
         String u = props.web() == null ? null : props.web().openbinUrl();
         return trim(u == null || u.isBlank() ? "https://app.openbin.ai" : u);
+    }
+
+    public String apkBase() {
+        String u = props.web() == null ? null : props.web().openapkUrl();
+        return trim(u == null || u.isBlank() ? "https://openapk.ai" : u);
     }
 
     private String apiBase() {

@@ -54,10 +54,13 @@ public class CommunityController {
     private final CommentsService comments;
     private final CurrentUserService currentUser;
     private final boolean selfHosted;
+    private final CommunityMixedFeedService mixedFeed;
 
     public CommunityController(CommunityService service, SocialService social,
                                CommentsService comments, CurrentUserService currentUser,
-                               @Value("${openapk.web.self-hosted:false}") boolean selfHosted) {
+                               @Value("${openapk.web.self-hosted:false}") boolean selfHosted,
+                               CommunityMixedFeedService mixedFeed) {
+        this.mixedFeed = mixedFeed;
         this.service = service;
         this.social = social;
         this.comments = comments;
@@ -83,6 +86,34 @@ public class CommunityController {
             @RequestParam(value = "size", defaultValue = "20") int size
     ) {
         return service.feed(ProjectKind.APK, q, malwareType, tags, sha256, sort, page, size);
+    }
+
+    /**
+     * The mixed feed: community reports for {@code kind} AND blog posts
+     * (shared by both apps), newest first or most upvoted. {@code type}
+     * narrows to {@code reports} or {@code posts}; default {@code all}.
+     * Same filter params as the report feeds.
+     */
+    @GetMapping("/{kind}/feed")
+    public List<ai.openapk.core.reports.dto.CommunityFeedItem> mixedFeed(
+            @org.springframework.web.bind.annotation.PathVariable("kind") String kindStr,
+            @RequestParam(value = "type", defaultValue = "all") String type,
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "malware_type", required = false) String malwareType,
+            @RequestParam(value = "tag", required = false) List<String> tags,
+            @RequestParam(value = "sha256", required = false) String sha256,
+            @RequestParam(value = "sort", required = false) String sort,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size
+    ) {
+        ProjectKind kind = switch (kindStr.toLowerCase(java.util.Locale.ROOT)) {
+            case "apk" -> ProjectKind.APK;
+            case "bin" -> ProjectKind.BIN;
+            default -> throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "unknown feed");
+        };
+        return mixedFeed.feed(kind, type, q, malwareType, tags, sha256, sort, page, size,
+                currentUser.currentOrNull());
     }
 
     /** BIN reports feed — same as apkFeed but for openbin.ai. */

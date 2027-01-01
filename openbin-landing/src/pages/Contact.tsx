@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BookOpen, Mail, ShieldAlert } from 'lucide-react'
 import { PageHero, DiscordIcon } from '../components/ui'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { API_BASE, links } from '../site'
 
@@ -20,11 +21,7 @@ const field =
 const labelClass = 'block text-sm font-medium text-zinc-200'
 
 export default function Contact() {
-  usePageMeta(
-    'Contact — OpenBin',
-    'Get in touch with the Open Binary Project: sponsorship, partnerships, press and general questions.',
-    '/contact',
-  )
+  usePageMeta(PAGES.contact)
   const [status, setStatus] = useState<Status>('idle')
 
   async function submit(e: FormEvent<HTMLFormElement>) {

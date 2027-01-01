@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlogHost } from './BlogContext'
 import { useAuth } from 'react-oidc-context'
 import { API_BASE, useApi } from '@shared/api/client'
+import { BotBadge } from '@shared/components/BotBadge'
 import { Gravatar } from '@shared/components/Gravatar'
 import {
   blogFeedPagePath,
@@ -250,6 +251,7 @@ function PostCard({ p, onTag }: { p: BlogPostSummary; onTag: (tag: string) => vo
           <Gravatar emailMd5={p.authorEmailMd5} size={18} />
           {p.authorDisplayName}
         </Link>
+        {p.authorIsBot && <BotBadge />}
         {p.publishedAt && <span>{new Date(p.publishedAt).toLocaleDateString()}</span>}
         <span>{p.readingMinutes} min read</span>
         <span>▲ {p.upvotes}</span>

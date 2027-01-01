@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from 'react-oidc-context'
 import { RequireAuth } from '@shared/auth/RequireAuth'
 import { StaleSessionRecovery } from '@shared/auth/StaleSessionRecovery'
@@ -16,11 +16,14 @@ import { Report } from './pages/Report'
 import { ReportPrint } from './pages/ReportPrint'
 import { ReportTemplates } from './pages/ReportTemplates'
 import { Usage } from './pages/Usage'
+import { settingsExtensions } from './localExtensions'
 import { CallGraph } from './pages/CallGraph'
 import { Blog } from '@shared/blog/Blog'
 import { BlogEditor } from '@shared/blog/BlogEditor'
 import { BlogPostPage } from '@shared/blog/BlogPostPage'
 import { BlogProvider, type BlogHost } from '@shared/blog/BlogContext'
+import { RouteMeta } from '@shared/seo/usePageMeta'
+import { NotFoundPage } from '@shared/components/NotFoundPage'
 import { Markdown } from './components/Markdown'
 import { Ctf } from './pages/Ctf'
 import { Community } from './pages/Community'
@@ -52,15 +55,15 @@ const BLOG_HOST: BlogHost = {
 // callback and re-triggers signinRedirect in a loop. Home (dashboard) is
 // rendered at index so the callback lands on a real component.
 //
-// ProjectView intentionally lives OUTSIDE Layout — it uses the full viewport
-// like an IDE; a top navbar would steal vertical space from the function /
-// code panes that are the whole point of the page.
+// Inside a project, Layout drops the navbar and footer: the workspace uses the
+// full viewport like an IDE and brings its own bar (components/WorkbenchBar).
 export default function App() {
   return (
     <AuthProvider {...oidcConfig}>
       <StaleSessionRecovery />
       <BrowserRouter>
         <BlogProvider value={BLOG_HOST}>
+        <RouteMeta app="openbin" useLocation={useLocation} />
         <Routes>
           {/* Anonymous-readable pages — same Layout chrome as the authed
               app (the navbar must not change shape between tabs), but no
@@ -84,6 +87,7 @@ export default function App() {
             {/* How-to guide — anonymous-readable so prospective users can
                 read it before signing in. */}
             <Route path="docs/*" element={<Docs />} />
+            <Route path="*" element={<NotFoundPage Link={Link} />} />
           </Route>
 
           {/* Print view is chrome-free (no Layout) so what you see is what
@@ -135,10 +139,12 @@ export default function App() {
               <Route path="api-keys" element={<ApiKeys />} />
               <Route path="report-templates" element={<ReportTemplates />} />
               <Route path="usage" element={<Usage />} />
+              {settingsExtensions.map((x) => (
+                <Route key={x.path} path={x.path} element={x.element} />
+              ))}
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </BlogProvider>
       </BrowserRouter>

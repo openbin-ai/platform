@@ -137,7 +137,7 @@ export function NotificationsBell({ accent = 'purple' }: Props) {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 shadow-xl">
+        <div className="absolute right-0 z-40 mt-2 w-[360px] max-sm:fixed max-sm:inset-x-4 max-sm:w-auto overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 shadow-xl">
           <header className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
             <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">Notifications</span>
             {items && items.some((n) => !n.read) && (

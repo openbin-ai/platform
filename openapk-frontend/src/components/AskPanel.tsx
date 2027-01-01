@@ -341,7 +341,7 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
     return (
       <div className="space-y-2 p-3 text-xs text-zinc-500">
         <p>No LLM credential selected.</p>
-        <Link to="/settings/api-keys" className="inline-block rounded bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500">
+        <Link to="/settings/api-keys" className="inline-block rounded-sm bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500">
           Add or pick a credential
         </Link>
       </div>
@@ -356,8 +356,8 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
           <div className="absolute inset-0 z-10 bg-black/40" onClick={() => setDrawerOpen(false)} />
           <aside className="absolute inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Sessions</span>
-              <button onClick={newSession} title="New session" className="rounded border border-zinc-700 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800">+ New</button>
+              <span className="font-mono text-[11px] text-zinc-500">Sessions</span>
+              <button onClick={newSession} title="New session" className="rounded-sm border border-zinc-700 px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-800">+ New</button>
             </div>
             <ul className="flex-1 overflow-auto">
               {[...sessions].sort((a, b) => b.updatedAt - a.updatedAt).map(s => {
@@ -372,21 +372,21 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
                           onChange={e => setRenameDraft(e.target.value)}
                           onBlur={() => commitRename(s.id)}
                           onKeyDown={e => { if (e.key === 'Enter') commitRename(s.id); if (e.key === 'Escape') setRenaming(null) }}
-                          className="w-full rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-[11px] text-zinc-100"
+                          className="w-full rounded-sm border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-[12px] text-zinc-100"
                         />
                       ) : (
-                        <div className="truncate text-[11px] text-zinc-100" title={s.title}>{s.title}</div>
+                        <div className="truncate text-[12px] text-zinc-100" title={s.title}>{s.title}</div>
                       )}
-                      <div className="mt-0.5 flex items-center gap-2 text-[9px] text-zinc-500">
-                        <span className={`rounded px-1 ${s.mode === 'shared' ? 'bg-emerald-900/50 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}`}>
+                      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+                        <span className={`rounded-sm px-1 ${s.mode === 'shared' ? 'bg-emerald-900/50 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}`}>
                           {s.mode}
                         </span>
                         <span>{turnCount} msg</span>
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-1 opacity-0 group-hover:opacity-100">
-                      <button onClick={() => startRename(s)} title="Rename" className="rounded px-1 text-[10px] text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100">✎</button>
-                      <button onClick={() => deleteSession(s.id)} title="Delete" className="rounded px-1 text-[10px] text-zinc-400 hover:bg-zinc-800 hover:text-red-300">🗑</button>
+                      <button onClick={() => startRename(s)} title="Rename" className="rounded-sm px-1 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100">✎</button>
+                      <button onClick={() => deleteSession(s.id)} title="Delete" className="rounded-sm px-1 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-red-300">🗑</button>
                     </div>
                   </li>
                 )
@@ -403,37 +403,37 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
           <button
             onClick={() => setDrawerOpen(true)}
             title="Show all sessions"
-            className="rounded border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800"
+            className="rounded-sm border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-800"
           >
             ≡ Sessions
           </button>
-          <span className="truncate font-mono text-[11px] text-zinc-300" title={active.title}>{active.title}</span>
-          <span className="ml-auto flex items-center gap-1 text-[10px] text-zinc-500">
+          <span className="truncate font-mono text-[12px] text-zinc-300" title={active.title}>{active.title}</span>
+          <span className="ml-auto flex items-center gap-1 text-[11px] text-zinc-500">
             Mode:
             <button
               onClick={() => setMode('per-file')}
-              className={`rounded px-1.5 py-0.5 ${active.mode === 'per-file' ? 'bg-purple-700 text-white' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
+              className={`rounded-sm px-1.5 py-0.5 ${active.mode === 'per-file' ? 'bg-purple-700 text-white' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
               title="Each file gets its own thread"
             >
               Per-file
             </button>
             <button
               onClick={() => setMode('shared')}
-              className={`rounded px-1.5 py-0.5 ${active.mode === 'shared' ? 'bg-purple-700 text-white' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
+              className={`rounded-sm px-1.5 py-0.5 ${active.mode === 'shared' ? 'bg-purple-700 text-white' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
               title="One thread for the whole session; file context changes as you switch files"
             >
               Shared
             </button>
           </span>
           {turns.length > 0 && !streaming && (
-            <button onClick={clearCurrentThread} title="Clear messages in this thread" className="rounded border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-400 hover:bg-zinc-800">Clear</button>
+            <button onClick={clearCurrentThread} title="Clear messages in this thread" className="rounded-sm border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800">Clear</button>
           )}
         </div>
 
         {/* Transcript */}
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {turns.length === 0 ? (
-            <div className="text-[11px] leading-relaxed text-zinc-600">
+            <div className="text-[12px] leading-relaxed text-zinc-600">
               <p>
                 <span className="text-zinc-400">BINNY light.</span> Ask about{' '}
                 <span className="font-mono text-zinc-400">{filePath ? (filePath.split('/').pop() ?? filePath) : 'the open file'}</span>:
@@ -450,35 +450,35 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
               </p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul>
               {turns.map((t, i) => (
                 <li key={i} className={t.role === 'user' ? 'flex justify-end' : ''}>
-                  <div className={`max-w-[92%] rounded px-3 py-2 ${t.role === 'user' ? 'bg-purple-900/40 text-zinc-100' : 'bg-zinc-900/80 text-zinc-200'}`}>
+                  <div className={`max-w-[92%] rounded-sm px-3 py-2 ${t.role === 'user' ? 'bg-purple-900/40 text-zinc-100' : 'bg-zinc-900/80 text-zinc-200'}`}>
                     {active.mode === 'shared' && t.role === 'user' && t.filePath && (
-                      <div className="mb-1 truncate font-mono text-[9px] text-zinc-500" title={t.filePath}>
+                      <div className="mb-1 truncate font-mono text-[11px] text-zinc-500" title={t.filePath}>
                         📄 {t.filePath.split('/').pop() ?? t.filePath}
                       </div>
                     )}
                     {t.role === 'user' ? (
-                      <div className="whitespace-pre-wrap break-words text-[12px]">{t.content}</div>
+                      <div className="whitespace-pre-wrap break-words text-[13px]">{t.content}</div>
                     ) : (
                       <>
                         {t.tools && t.tools.length > 0 && (
                           <BinnyToolCards events={t.tools} projectId={projectId} onOpenPanel={onOpenPanel} />
                         )}
                         {t.content === '' && streaming && i === turns.length - 1 ? (
-                          <div className="text-[11px] italic text-zinc-500">
+                          <div className="text-[12px] italic text-zinc-500">
                             {t.tools && t.tools.length > 0 ? 'Working…' : 'Waiting for first token…'}
                           </div>
                         ) : (
-                          <div className="markdown-answer text-[12px] leading-relaxed">
+                          <div className="markdown-answer text-[13px] leading-relaxed">
                             <ReactMarkdown>{t.content}</ReactMarkdown>
                           </div>
                         )}
                       </>
                     )}
                     {t.role === 'assistant' && t.content !== '' && (
-                      <div className="mt-2 flex items-center gap-3 border-t border-zinc-800 pt-1.5 text-[9px] text-zinc-500">
+                      <div className="mt-2 flex items-center gap-3 border-t border-zinc-800 pt-1.5 text-[11px] text-zinc-500">
                         {t.meta && (
                           <span>
                             {t.meta.model} · in {t.meta.in.toLocaleString()} · out {t.meta.out.toLocaleString()}
@@ -488,7 +488,7 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
                         <button
                           onClick={() => void copyMarkdown(t.content)}
                           title="Copy raw markdown to clipboard (drop straight into the report)"
-                          className="ml-auto rounded border border-zinc-700 px-1.5 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                          className="ml-auto rounded-sm border border-zinc-700 px-1.5 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                         >
                           Copy markdown
                         </button>
@@ -503,14 +503,14 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
         </div>
 
         {error && (
-          <div className="border-t border-red-900/60 bg-red-950/40 px-3 py-1 text-[11px] text-red-300">
+          <div className="border-t border-red-900/60 bg-red-950/40 px-3 py-1 text-[12px] text-red-300">
             {error}
           </div>
         )}
 
         {/* Input */}
         <div className="border-t border-zinc-800 bg-zinc-950/60 p-3">
-          <div className="mb-1.5 flex items-center justify-between text-[10px] text-zinc-500">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-500">
             <span className="truncate font-mono" title={filePath ?? ''}>
               {filePath ? <>📄 {filePath.split('/').pop() ?? filePath}</> : <span className="italic">No file open</span>}
             </span>
@@ -529,12 +529,12 @@ export function AskPanel({ projectId, filePath, credentialId, model, onOpenPanel
               placeholder={active.mode === 'shared' ? 'Ask BINNY about this project…' : 'Ask BINNY about this file…'}
               rows={2}
               disabled={streaming}
-              className="flex-1 resize-none rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[12px] text-zinc-100 focus:border-purple-500 focus:outline-none disabled:opacity-60"
+              className="flex-1 resize-none rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[13px] text-zinc-100 focus:border-purple-500 focus:outline-none disabled:opacity-60"
             />
             <button
               onClick={() => void send()}
               disabled={streaming || !question.trim() || !filePath}
-              className="self-stretch rounded bg-purple-600 px-3 text-[12px] font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+              className="self-stretch rounded-sm bg-purple-600 px-3 text-[13px] font-medium text-white hover:bg-purple-500 disabled:opacity-50"
             >
               {streaming ? '…' : 'Send'}
             </button>

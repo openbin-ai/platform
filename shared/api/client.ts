@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { runtimeConfig } from '../config/runtime'
 
@@ -15,10 +15,23 @@ export const API_BASE = runtimeConfig().apiBase
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
-    super(message)
+  /** What the backend wrote for the user, or null when it gave no reason. */
+  readonly reason: string | null
+  constructor(status: number, message: string, reason: string | null = null) {
+    super(reason ?? message)
     this.name = 'ApiError'
     this.status = status
+    this.reason = reason
+  }
+}
+
+/** The reason the backend wrote for the user, when the error body has one. */
+function serverReason(body: string): string | null {
+  try {
+    const { message, detail } = JSON.parse(body) as { message?: string; detail?: string }
+    return message || detail || null
+  } catch {
+    return null
   }
 }
 
@@ -31,11 +44,19 @@ export function useApi() {
   // worked anonymously. StaleSessionRecovery handles renewing/clearing the
   // stale session itself.
   const user = auth.user
-  const token = user && !user.expired ? user.access_token : undefined
+  // The callback changes identity when the caller signs in, out, or recovers
+  // from an expired session, but NOT on a routine token renewal. Around a
+  // hundred effects list it as a dependency, so a new identity per renewal
+  // re-ran all of them and reset open workspaces every few minutes.
+  const userRef = useRef(user)
+  userRef.current = user
+  const identity = user && !user.expired ? user.profile.sub : ''
 
   return useCallback(
     async <T = unknown>(path: string, init?: RequestInit): Promise<T> => {
       const headers = new Headers(init?.headers)
+      const u = userRef.current
+      const token = u && !u.expired ? u.access_token : undefined
       if (token) headers.set('Authorization', `Bearer ${token}`)
       // Don't set Content-Type for FormData — the browser must set it with the
       // multipart boundary. Only default to JSON for plain string/blob bodies.
@@ -48,6 +69,7 @@ export function useApi() {
         throw new ApiError(
           resp.status,
           `${resp.status} ${resp.statusText}${text ? ': ' + text : ''}`,
+          serverReason(text),
         )
       }
       if (resp.status === 204) return undefined as T
@@ -55,6 +77,7 @@ export function useApi() {
       if (ct.includes('application/json')) return (await resp.json()) as T
       return (await resp.text()) as unknown as T
     },
-    [token],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [identity],
   )
 }

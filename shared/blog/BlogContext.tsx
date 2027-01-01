@@ -7,7 +7,12 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
  * imports (`shiki/core`), and shared/ can only import deps each app aliases
  * by exact name. So each app owns a Markdown component and hands it in here.
  */
-export type BlogMarkdown = ComponentType<{ children: string; anchors?: boolean; embeds?: boolean }>
+export type BlogMarkdown = ComponentType<{
+  children: string
+  anchors?: boolean
+  embeds?: boolean
+  onBlocks?: (lines: number[]) => void
+}>
 
 /**
  * The router, injected: shared/ never imports react-router-dom (each app owns

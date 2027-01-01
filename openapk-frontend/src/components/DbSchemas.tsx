@@ -53,10 +53,10 @@ export function DbSchemas({
   return (
     <div className="space-y-2 p-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+        <h3 className="text-[11px] font-semibold text-zinc-100">
           Local DBs ({all.length})
         </h3>
-        <div className="flex items-center gap-3 text-[10px] text-zinc-400">
+        <div className="flex items-center gap-3 text-[11px] text-zinc-400">
           <label className="flex items-center gap-1" title="Include schemas declared inside bundled libraries">
             <input type="checkbox" className="h-3 w-3" checked={includeSdks} onChange={e => setIncludeSdks(e.target.checked)} />
             SDKs
@@ -73,7 +73,7 @@ export function DbSchemas({
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-2 py-1 text-[11px] text-red-300">{error}</div>
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-2 py-1 text-[12px] text-red-300">{error}</div>
       )}
 
       {all.length === 0 && !loading && (
@@ -82,28 +82,28 @@ export function DbSchemas({
         </p>
       )}
 
-      <ul className="space-y-3">
+      <ul>
         {all.map(s => (
-          <li key={`${s.kind}:${s.file}:${s.line}`} className="rounded border border-zinc-800 bg-zinc-950/60 p-2">
+          <li key={`${s.kind}:${s.file}:${s.line}`} className="border-t border-zinc-800 py-2">
             <div className="flex items-baseline justify-between gap-2">
               <button
                 onClick={() => onOpenFile(s.file, s.line)}
-                className="min-w-0 flex-1 truncate text-left font-mono text-[12px] text-purple-300 hover:underline"
+                className="min-w-0 flex-1 truncate text-left font-mono text-[13px] text-purple-300 hover:underline"
                 title={`${s.file}:${s.line}`}
               >
                 <KindChip kind={s.kind} />
                 <span className="ml-2">{s.className}</span>
               </button>
-              <span className="shrink-0 text-[10px] text-zinc-500">{s.file}:{s.line}</span>
+              <span className="shrink-0 text-[11px] text-zinc-500">{s.file}:{s.line}</span>
             </div>
             <div className="mt-2 space-y-2">
               {s.tables.map(t => (
-                <details key={t.name} open className="rounded border border-zinc-800/80 bg-black/30">
-                  <summary className="cursor-pointer px-2 py-1 text-[11px] font-medium text-zinc-200">
+                <details key={t.name} open className="rounded-sm border border-zinc-800/80 bg-black/30">
+                  <summary className="cursor-pointer px-2 py-1 text-[12px] font-medium text-zinc-200">
                     <span className="text-emerald-300">{t.name}</span>
-                    <span className="ml-2 text-[10px] text-zinc-500">{t.columns.length} column{t.columns.length === 1 ? '' : 's'}</span>
+                    <span className="ml-2 text-[11px] text-zinc-500">{t.columns.length} column{t.columns.length === 1 ? '' : 's'}</span>
                   </summary>
-                  <table className="w-full text-[10px] font-mono">
+                  <table className="w-full text-[11px] font-mono">
                     <thead className="text-zinc-500">
                       <tr>
                         <th className="px-2 py-0.5 text-left font-normal">column</th>
@@ -137,5 +137,5 @@ function KindChip({ kind }: { kind: string }) {
     room: 'bg-purple-900/40 text-purple-300 border-purple-800',
   }
   const cls = colors[kind] ?? 'bg-zinc-800 text-zinc-300 border-zinc-700'
-  return <span className={`rounded border px-1 text-[9px] uppercase tracking-wide ${cls}`}>{kind}</span>
+  return <span className={`rounded-sm border px-1 text-[11px] ${cls}`}>{kind}</span>
 }

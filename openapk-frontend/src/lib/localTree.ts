@@ -12,6 +12,8 @@
 // never needed client-side — the viewer shows a placeholder and downloads
 // go through /file/raw). The 250MB threshold below bounds the decoded set.
 
+import type { SourceRenamer } from '@shared/api/sourceRenames'
+
 export type SourceBundle = { url: string; compressedBytes: number; etag: string }
 
 export type LocalTree = {
@@ -23,8 +25,6 @@ export type LocalTree = {
 }
 
 export type LocalSearchHit = { file: string; line: number; snippet: string }
-
-export type RenameEntry = { original: string; suggested: string; status: string }
 
 /** Above this uncompressed size the UI stays on the server-side endpoints. */
 export const LOCAL_TREE_MAX_BYTES = 250 * 1024 * 1024
@@ -91,22 +91,8 @@ export async function loadLocalTree(
 }
 
 /**
- * Apply the project's APPLIED renames the way the server does on /file reads
- * (RenameService.applyMapToContent): word-boundary substitution, in list
- * order. Not AST-aware — same caveat as the backend.
- */
-export function applyRenames(content: string, renames: RenameEntry[]): string {
-  let out = content
-  for (const r of renames) {
-    if (r.status !== 'APPLIED') continue
-    out = out.replace(new RegExp(`\\b${escapeRegExp(r.original)}\\b`, 'g'), () => r.suggested)
-  }
-  return out
-}
-
-/**
  * Client-side grep, matching SearchService semantics: substring-or-regex per
- * line over RAW (pre-rename) content, SDK paths filtered unless included,
+ * line, over the names on screen as well as the originals, SDK paths filtered unless included,
  * hits capped. Chunked with setTimeout yields so a full-tree scan never
  * freezes the tab.
  */
@@ -114,6 +100,7 @@ export async function searchLocalTree(
   tree: LocalTree,
   q: string,
   opts: { caseSensitive: boolean; regex: boolean; includeSdks: boolean; limit?: number },
+  renamer: SourceRenamer,
 ): Promise<LocalSearchHit[]> {
   const flags = opts.caseSensitive ? '' : 'i'
   let pattern: RegExp
@@ -123,6 +110,13 @@ export async function searchLocalTree(
     throw new Error(`invalid regex: ${(e as Error).message}`)
   }
   const cap = Math.max(1, Math.min(opts.limit ?? 200, 1000))
+  // Rewriting every file per keystroke is too slow, so only look at files that
+  // contain a rename whose new name could be part of a match.
+  const ql = q.toLowerCase()
+  const relevant = renamer.entries.filter((r) => {
+    const name = r.suggested.toLowerCase()
+    return opts.regex || name.includes(ql) || ql.includes(name)
+  })
   const hits: LocalSearchHit[] = []
   let scanned = 0
   for (const [path, content] of tree.text) {
@@ -131,11 +125,13 @@ export async function searchLocalTree(
     if (++scanned % 200 === 0) await new Promise((r) => setTimeout(r))
     // Whole-string pre-test first — V8 makes this far cheaper than splitting
     // every file into lines; most files don't match at all.
-    if (!pattern.test(content)) continue
+    const renamed = relevant.some((r) => content.includes(r.original))
+    if (!renamed && !pattern.test(content)) continue
     const lines = content.split('\n')
     for (let i = 0; i < lines.length && hits.length < cap; i++) {
-      if (pattern.test(lines[i])) {
-        hits.push({ file: path, line: i + 1, snippet: snippet(lines[i]) })
+      const shown = renamed ? renamer.apply(path, lines[i]) : lines[i]
+      if (pattern.test(lines[i]) || (renamed && pattern.test(shown))) {
+        hits.push({ file: path, line: i + 1, snippet: snippet(renamed ? shown : renamer.apply(path, lines[i])) })
       }
     }
   }

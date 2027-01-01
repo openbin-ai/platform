@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PageHero, SectionHeading, DiscordIcon, primaryButton, secondaryButton } from '../components/ui'
 import { SupportedByAws } from '../components/SupportedByAws'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { coreTeam, founder, hallOfFame, obaTeam, securityThanks, xUrl } from '../data/people'
 import { links } from '../site'
@@ -9,11 +10,7 @@ const xLink = 'font-mono text-sm text-amber-400 underline-offset-4 hover:underli
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const
 
 export default function About() {
-  usePageMeta(
-    'About — The Open Binary Project | OpenBin',
-    'OpenBin is a free, open source (AGPL) platform for collaborative reverse engineering. Meet the founder, the core team, the OBA CTF team and the researchers who make it safer.',
-    '/about',
-  )
+  usePageMeta(PAGES.about)
   return (
     <>
       <PageHero

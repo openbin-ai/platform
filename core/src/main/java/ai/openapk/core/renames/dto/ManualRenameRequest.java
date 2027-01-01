@@ -35,12 +35,14 @@ public record ManualRenameRequest(
          *       body.</li>
          *   <li>Any other scope — an optional file path, stored verbatim.
          *       SCRIPT projects use this: a symbol in {@code lib/a.js} must
-         *       not be rewritten inside {@code lib/b.js}.</li>
+         *       not be rewritten inside {@code lib/b.js}. APK sources send
+         *       {@code file:<path>}; an untagged path there is informational
+         *       (AI suggestions) and the rename is project-wide.</li>
          * </ul>
          *
          * Omit for project-wide renames (function/class/method names).
          */
-        @Size(max = 450) String scopeRef
+        @Size(max = 490) String scopeRef
 ) {
     @AssertTrue(message = "scopeRef (the owning function) is required when scope is \"variable\"")
     public boolean isVariableScoped() {

@@ -168,6 +168,7 @@ public class SymbolService {
         }
         List<Symbol> symbols = new ArrayList<>();
         int files = 0;
+        var renamer = renameService.renamer(projectId);
         try (Stream<Path> walk = Files.walk(root)) {
             Iterator<Path> iter = walk.filter(Files::isRegularFile)
                     .filter(pp -> pp.getFileName().toString().endsWith(".java"))
@@ -181,7 +182,7 @@ public class SymbolService {
                     String content = Files.readString(file, StandardCharsets.UTF_8);
                     // Index the rename-rewritten view so symbol names match
                     // what the user sees in the viewer.
-                    content = renameService.applyMapToContent(projectId, content);
+                    content = renamer.apply(rel, content);
                     extractFromContent(content, rel, symbols);
                     files++;
                 } catch (MalformedInputException e) {
@@ -438,6 +439,7 @@ public class SymbolService {
                 : Pattern.compile("\\b" + Pattern.quote(name) + "\\b");
 
         List<SymbolUsage> hits = new ArrayList<>();
+        var renamer = renameService.renamer(projectId);
         try (Stream<Path> walk = Files.walk(root)) {
             Iterator<Path> iter = walk.filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().endsWith(".java"))
@@ -450,7 +452,7 @@ public class SymbolService {
                 try {
                     if (Files.size(p) > MAX_FILE_BYTES) continue;
                     String content = Files.readString(p, StandardCharsets.UTF_8);
-                    content = renameService.applyMapToContent(projectId, content);
+                    content = renamer.apply(rel, content);
                     String[] lines = content.split("\n", -1);
                     List<String> lineList = List.of(lines);
 
@@ -519,19 +521,16 @@ public class SymbolService {
             String qualifyingClass, String excludeFile, int excludeLine,
             boolean includeSdks
     ) {
-        // Build inverse rename map: renamed → original. If the caller is
-        // searching for "getFoo" but the index has "a" (because user renamed
-        // "a" → "getFoo"), look up under "a".
-        java.util.Map<String, String> renameMap = renameService.activeRenameMap(projectId);
-        String indexedName = name;
-        for (var entry : renameMap.entrySet()) {
-            if (entry.getValue().equals(name)) {
-                indexedName = entry.getKey();
-                break;
+        // The index holds raw names. A shown name can come from several of
+        // them, and which one depends on the file, so fetch every candidate
+        // and keep the rows whose file really displays it as `name`.
+        var renamer = renameService.renamer(projectId);
+        List<ProjectUsageRow> rows = new ArrayList<>();
+        for (String raw : renamer.originalsFor(name)) {
+            for (ProjectUsageRow r : usageRepo.findByName(projectId, raw, includeSdks, MAX_USAGES)) {
+                if (rows.size() < MAX_USAGES && renamer.display(r.file(), raw).equals(name)) rows.add(r);
             }
         }
-
-        List<ProjectUsageRow> rows = usageRepo.findByName(projectId, indexedName, includeSdks, MAX_USAGES);
         if (rows.isEmpty()) return List.of();
 
         java.util.regex.Pattern qualifier = (qualifyingClass != null && !qualifyingClass.isBlank())
@@ -543,23 +542,11 @@ public class SymbolService {
         List<SymbolUsage> out = new ArrayList<>(rows.size());
         for (ProjectUsageRow r : rows) {
             if (r.file().equals(excludeFile) && r.line() == excludeLine) continue;
-            String rewritten = renameMap.isEmpty() ? r.snippet() : rewriteSnippet(r.snippet(), renameMap);
+            String rewritten = renamer.apply(r.file(), r.snippet());
             if (qualifier != null && !qualifier.matcher(rewritten).find()) continue;
             out.add(new SymbolUsage(r.file(), r.line(), rewritten));
         }
         return out;
-    }
-
-    /** Apply the active rename map to a snippet for display. Word-boundary
-     *  substitution mirrors {@link RenameService#applyMapToContent} so the
-     *  rendered usage line matches what the user sees in the file viewer. */
-    private static String rewriteSnippet(String snippet, java.util.Map<String, String> renameMap) {
-        String s = snippet;
-        for (var e : renameMap.entrySet()) {
-            String pattern = "\\b" + java.util.regex.Pattern.quote(e.getKey()) + "\\b";
-            s = s.replaceAll(pattern, Matcher.quoteReplacement(e.getValue()));
-        }
-        return s;
     }
 
     /**

@@ -94,7 +94,7 @@ const C_KEYWORDS = new Set([
 const NATIVE_SPLIT_KEY = 'openapk.nativeCodeSplitView'
 
 function tabCls(active: boolean): string {
-  return `rounded px-2 py-1 text-[11px] ${
+  return `rounded-sm px-2 py-1 text-[11px] ${
     active ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:bg-zinc-800'
   } disabled:opacity-30`
 }
@@ -307,7 +307,7 @@ export function NativeViewer({ projectId, libPath }: { projectId: string; libPat
           Native library record not available. Try refreshing the page.
         </p>
         {error && (
-          <pre className="mt-2 overflow-auto rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
+          <pre className="mt-2 overflow-auto rounded-sm border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
             {error}
           </pre>
         )}
@@ -323,7 +323,7 @@ export function NativeViewer({ projectId, libPath }: { projectId: string; libPat
       {/* Header */}
       <div className="shrink-0 border-b border-zinc-800 bg-zinc-950/50 px-4 py-3">
         <div className="flex items-baseline gap-3">
-          <span className="shrink-0 rounded border border-amber-700/60 bg-amber-900/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-300">
+          <span className="shrink-0 rounded-sm border border-amber-700/60 bg-amber-900/30 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
             {lib.arch}
           </span>
           <span className="min-w-0 flex-1 truncate font-mono text-sm text-zinc-100" title={libPath}>
@@ -353,7 +353,7 @@ export function NativeViewer({ projectId, libPath }: { projectId: string; libPat
             type="button"
             onClick={() => setCliModalOpen(true)}
             disabled={!callerCanEdit}
-            className="shrink-0 rounded bg-amber-400 px-3 py-1 text-[11px] font-semibold text-black shadow-[0_2px_12px_rgba(251,191,36,0.3)] hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 rounded-sm bg-amber-400 px-3 py-1 text-[11px] font-semibold text-black shadow-[0_2px_12px_rgba(251,191,36,0.3)] hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
             title={
               !callerCanEdit
                 ? 'Viewer access — decompilation is owner/editor-only.'
@@ -369,12 +369,12 @@ export function NativeViewer({ projectId, libPath }: { projectId: string; libPat
             is one prop flip. Reference it as a no-op so TS doesn't complain. */}
         <span className="hidden" data-kickoff-ref={typeof kickoff} data-in-flight={inFlight} />
         {error && (
-          <pre className="mt-2 max-h-32 overflow-auto rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
+          <pre className="mt-2 max-h-32 overflow-auto rounded-sm border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
             {error}
           </pre>
         )}
         {lib.errorMessage && (
-          <pre className="mt-2 max-h-40 overflow-auto rounded border border-red-900/60 bg-red-950/40 p-2 font-mono text-[11px] text-red-300/90">
+          <pre className="mt-2 max-h-40 overflow-auto rounded-sm border border-red-900/60 bg-red-950/40 p-2 font-mono text-[11px] text-red-300/90">
             {lib.errorMessage}
           </pre>
         )}
@@ -540,13 +540,13 @@ function CliDecompileModal({
       aria-modal="true"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full max-w-xl rounded-lg border border-zinc-700 bg-zinc-950 shadow-2xl">
+      <div className="w-full max-w-xl rounded-sm border border-zinc-700 bg-zinc-950 shadow-2xl">
         <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <h2 className="font-mono text-sm text-zinc-100">Decompile via CLI</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded-sm p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
             aria-label="Close"
           >
             ✕
@@ -563,14 +563,14 @@ function CliDecompileModal({
           {/* Step 1: download */}
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">1</span>
+              <span className="rounded-sm bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">1</span>
               <span className="text-zinc-300">Download the .so to your machine</span>
             </div>
             <button
               type="button"
               onClick={() => void onDownload()}
               disabled={downloading}
-              className="w-full rounded bg-zinc-800 px-3 py-2 text-left font-mono text-[12px] text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
+              className="w-full rounded-sm bg-zinc-800 px-3 py-2 text-left font-mono text-[12px] text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
             >
               {downloading ? 'Downloading…' : `↓ ${filename}`}
             </button>
@@ -583,7 +583,7 @@ function CliDecompileModal({
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">2</span>
+                <span className="rounded-sm bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">2</span>
                 <span className="text-zinc-300">
                   Run from the directory you saved <code className="text-amber-300">{filename}</code> in
                 </span>
@@ -591,12 +591,12 @@ function CliDecompileModal({
               <button
                 type="button"
                 onClick={onCopy}
-                className="rounded bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-semibold text-black hover:bg-amber-300"
+                className="rounded-sm bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-semibold text-black hover:bg-amber-300"
               >
                 {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded border border-zinc-800 bg-black/60 p-3 font-mono text-[12px] leading-relaxed text-zinc-200">
+            <pre className="overflow-x-auto rounded-sm border border-zinc-800 bg-black/60 p-3 font-mono text-[12px] leading-relaxed text-zinc-200">
 {command}
             </pre>
             <p className="mt-1 text-[11px] text-zinc-500">
@@ -616,7 +616,7 @@ function CliDecompileModal({
           {/* Step 3: status */}
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">3</span>
+              <span className="rounded-sm bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">3</span>
               <span className="text-zinc-300">Wait for the result</span>
             </div>
             <CliStatusLine status={status} />
@@ -649,7 +649,7 @@ function CliStatusLine({ status }: { status: NativeStatus | null }) {
 function StatusBadge({ status }: { status: NativeStatus | null }) {
   if (status === null) {
     return (
-      <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-zinc-400">
+      <span className="shrink-0 rounded-sm border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
         none
       </span>
     )
@@ -662,7 +662,7 @@ function StatusBadge({ status }: { status: NativeStatus | null }) {
     FAILED: 'border-red-800 bg-red-950/50 text-red-300',
   }
   return (
-    <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${style[status]}`}>
+    <span className={`shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] ${style[status]}`}>
       {status.toLowerCase()}
     </span>
   )
@@ -898,7 +898,7 @@ function FunctionsPanel({
           value={filter}
           onChange={e => onFilter(e.target.value)}
           placeholder="filter by name or address…"
-          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-100 placeholder:text-zinc-600"
+          className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-100 placeholder:text-zinc-600"
         />
         <p className="mt-1 font-mono text-[10px] text-zinc-500">
           {filtered.length} / {functions.length}
@@ -918,7 +918,7 @@ function FunctionsPanel({
             renderLeaf={fn => (
               <>
                 {fn.name.startsWith('Java_') && (
-                  <span className="shrink-0 rounded border border-purple-700 bg-purple-950/40 px-1 font-mono text-[9px] uppercase text-purple-300">
+                  <span className="shrink-0 rounded-sm border border-purple-700 bg-purple-950/40 px-1 font-mono text-[9px] text-purple-300">
                     JNI
                   </span>
                 )}
@@ -945,7 +945,7 @@ function FunctionsPanel({
                   <button
                     onClick={onBack}
                     disabled={!canBack}
-                    className="rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                    className="rounded-sm border border-zinc-700 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                     title="Back"
                     aria-label="Back"
                   >
@@ -954,7 +954,7 @@ function FunctionsPanel({
                   <button
                     onClick={onForward}
                     disabled={!canForward}
-                    className="rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                    className="rounded-sm border border-zinc-700 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                     title="Forward"
                     aria-label="Forward"
                   >
@@ -996,7 +996,7 @@ function FunctionsPanel({
                       title={split
                         ? 'Switch to single pane'
                         : 'Side-by-side: pseudocode + disassembly. Click a line, variable, or instruction to follow along across both.'}
-                      className={`ml-auto rounded px-2 py-1 text-[11px] ${
+                      className={`ml-auto rounded-sm px-2 py-1 text-[11px] ${
                         split ? 'bg-amber-700/40 text-amber-100' : 'text-zinc-400 hover:bg-zinc-800'
                       } disabled:opacity-30`}
                     >
@@ -1113,7 +1113,7 @@ function DecompiledCode({
 
   if (html === null) {
     return (
-      <pre className="overflow-x-auto whitespace-pre rounded border border-zinc-800 bg-black/60 p-3 font-mono text-xs leading-relaxed text-zinc-200">
+      <pre className="overflow-x-auto whitespace-pre rounded-sm border border-zinc-800 bg-black/60 p-3 font-mono text-xs leading-relaxed text-zinc-200">
         {code}
       </pre>
     )
@@ -1121,7 +1121,7 @@ function DecompiledCode({
   return (
     <div
       ref={hostRef}
-      className="shiki-host overflow-x-auto rounded border border-zinc-800 bg-black/60 p-3 font-mono text-xs leading-relaxed [&_.fn-link]:cursor-pointer [&_.fn-link]:rounded-sm [&_.fn-link]:border-b [&_.fn-link]:border-dotted [&_.fn-link]:border-zinc-600 hover:[&_.fn-link]:border-amber-400 hover:[&_.fn-link]:bg-amber-950/30 [&_.fn-extern]:opacity-60"
+      className="shiki-host overflow-x-auto rounded-sm border border-zinc-800 bg-black/60 p-3 font-mono text-xs leading-relaxed [&_.fn-link]:cursor-pointer [&_.fn-link]:rounded-sm [&_.fn-link]:border-b [&_.fn-link]:border-dotted [&_.fn-link]:border-zinc-600 hover:[&_.fn-link]:border-amber-400 hover:[&_.fn-link]:bg-amber-950/30 [&_.fn-extern]:opacity-60"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
@@ -1277,7 +1277,7 @@ function NativeDisassembly({
   return (
     <div
       ref={hostRef}
-      className="overflow-x-auto rounded border border-zinc-800 bg-black/60 font-mono text-[12px] leading-relaxed [&_.fn-link]:cursor-pointer [&_.fn-link]:rounded-sm hover:[&_.fn-link]:bg-amber-950/30"
+      className="overflow-x-auto rounded-sm border border-zinc-800 bg-black/60 font-mono text-[12px] leading-relaxed [&_.fn-link]:cursor-pointer [&_.fn-link]:rounded-sm hover:[&_.fn-link]:bg-amber-950/30"
     >
       {fn.disassembly.map((line, i) => {
         const hot = cross?.addrs.has(line.addr) ?? false
@@ -1309,7 +1309,7 @@ function StringsPanel({ strings }: { strings: string[] }) {
           value={filter}
           onChange={e => setFilter(e.target.value)}
           placeholder="filter strings…"
-          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-100 placeholder:text-zinc-600"
+          className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-100 placeholder:text-zinc-600"
         />
         <p className="mt-1 font-mono text-[10px] text-zinc-500">
           {filtered.length} / {strings.length}
@@ -1401,32 +1401,21 @@ function relTime(iso: string): string {
 }
 
 /**
- * Sunset banner shown inside the native-lib panel while the cloud Ghidra
- * worker is disabled (see GhidraSunsetMessage.java on the backend). Compact
- * variant — the Native panel already has its own header + result body, so
- * this just inserts a one-liner explanation under the title row plus the
- * sponsorship-mailto. The "Download CLI" CTA itself lives next to where
- * the Analyze button used to be (small button, easier to spot in context).
+ * Shown inside the native-lib panel because native libraries are analyzed
+ * through the CLI, not in the cloud (see GhidraSunsetMessage.java on the
+ * backend). Compact: the Native panel already has its own header + result
+ * body, and the "Download CLI" CTA lives next to where the Analyze button
+ * used to be.
  */
 function GhidraSunsetBanner() {
   return (
-    <div className="mt-3 rounded border border-amber-700/50 bg-amber-950/30 p-3 text-[12px] leading-relaxed text-amber-100">
+    <div className="mt-3 rounded-sm border border-amber-700/50 bg-amber-950/30 p-3 text-[12px] leading-relaxed text-amber-100">
       <p>
         <span className="font-semibold text-amber-200">
-          Cloud Ghidra is temporarily disabled.
+          Analyze this library with the CLI.
         </span>{' '}
-        AWS compute outpaced what this OSS project can self-fund. Use the
-        free desktop CLI to decompile this <code className="rounded bg-black/40 px-1 font-mono text-[11px]">.so</code>{' '}
-        locally; it&apos;ll upload the result and show up here as a regular analyzed library.
-      </p>
-      <p className="mt-1.5 text-[11px] text-zinc-400">
-        Want to sponsor cloud Ghidra for the community?{' '}
-        <a
-          href="mailto:husam@openbin.ai"
-          className="font-medium text-amber-300 underline-offset-4 hover:underline"
-        >
-          husam@openbin.ai
-        </a>
+        The free desktop CLI decompiles this <code className="rounded-sm bg-black/40 px-1 font-mono text-[11px]">.so</code>{' '}
+        on your machine and uploads the result, which then shows up here as a regular analyzed library.
       </p>
     </div>
   )

@@ -73,7 +73,7 @@ export function Usage() {
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
           {error}
         </div>
       )}
@@ -101,7 +101,7 @@ export function Usage() {
 
           <section>
             <div className="flex items-baseline justify-between">
-              <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-400">
+              <h2 className="text-sm font-semibold text-zinc-100">
                 Audit log
               </h2>
               <p className="text-xs text-zinc-500">
@@ -114,7 +114,7 @@ export function Usage() {
                 <button
                   onClick={() => setPage(p => Math.max(0, p - 1))}
                   disabled={page === 0}
-                  className="rounded border border-zinc-700 px-3 py-1 hover:bg-zinc-800 disabled:opacity-30"
+                  className="rounded-sm border border-zinc-700 px-3 py-1 hover:bg-zinc-800 disabled:opacity-30"
                 >
                   ← Prev
                 </button>
@@ -124,7 +124,7 @@ export function Usage() {
                 <button
                   onClick={() => setPage(p => p + 1)}
                   disabled={page >= audit.totalPages - 1}
-                  className="rounded border border-zinc-700 px-3 py-1 hover:bg-zinc-800 disabled:opacity-30"
+                  className="rounded-sm border border-zinc-700 px-3 py-1 hover:bg-zinc-800 disabled:opacity-30"
                 >
                   Next →
                 </button>
@@ -143,9 +143,9 @@ function UsageCard({ label, used, cap, resetsAt }: { label: string; used: number
     ? 'bg-zinc-700'
     : pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+    <div className="rounded-sm border border-zinc-800 bg-zinc-900/40 p-4">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">{label}</span>
+        <span className="text-xs font-semibold text-zinc-100">{label}</span>
         <span className="text-[11px] text-zinc-500">
           resets {new Date(resetsAt).toLocaleString()}
         </span>
@@ -157,7 +157,7 @@ function UsageCard({ label, used, cap, resetsAt }: { label: string; used: number
         </span>
       </p>
       {pct != null && (
-        <div className="mt-3 h-2 w-full overflow-hidden rounded bg-zinc-800">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-sm bg-zinc-800">
           <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
       )}
@@ -198,8 +198,8 @@ function LimitsForm({ summary, onSaved }: { summary: UsageSummary; onSaved: (s: 
   }
 
   return (
-    <section className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-400">
+    <section className="rounded-sm border border-zinc-800 bg-zinc-900/40 p-5">
+      <h2 className="text-sm font-semibold text-zinc-100">
         Token caps
       </h2>
       <p className="mt-1 text-xs text-zinc-500">
@@ -214,7 +214,7 @@ function LimitsForm({ summary, onSaved }: { summary: UsageSummary; onSaved: (s: 
             value={daily}
             onChange={e => setDaily(e.target.value)}
             placeholder="unlimited"
-            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+            className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
           />
         </label>
         <label className="block text-xs text-zinc-400">
@@ -225,7 +225,7 @@ function LimitsForm({ summary, onSaved }: { summary: UsageSummary; onSaved: (s: 
             value={monthly}
             onChange={e => setMonthly(e.target.value)}
             placeholder="unlimited"
-            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+            className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
           />
         </label>
       </div>
@@ -234,7 +234,7 @@ function LimitsForm({ summary, onSaved }: { summary: UsageSummary; onSaved: (s: 
         <button
           onClick={handleSave}
           disabled={saving}
-          className="rounded bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+          className="rounded-sm bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save caps'}
         </button>
@@ -248,13 +248,13 @@ function AuditTable({ audit }: { audit: AuditPage | null }) {
   if (!audit) return <p className="text-zinc-500 text-sm">Loading…</p>
   if (audit.content.length === 0) {
     return (
-      <div className="mt-3 rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-500">
+      <div className="mt-3 rounded-sm border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-500">
         No LLM calls yet.
       </div>
     )
   }
   return (
-    <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="mt-3 overflow-x-auto rounded-sm border border-zinc-800">
       <table className="min-w-full text-left text-xs">
         <thead className="bg-zinc-900 text-zinc-400">
           <tr>
@@ -274,7 +274,7 @@ function AuditTable({ audit }: { audit: AuditPage | null }) {
               </td>
               <td className="px-3 py-2 font-mono text-zinc-300">{e.purpose}</td>
               <td className="px-3 py-2 text-zinc-300">
-                <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
+                <span className="rounded-sm bg-zinc-800 px-1.5 py-0.5 text-[10px]">
                   {e.provider.toLowerCase()}
                 </span>{' '}
                 <span className="font-mono text-[11px] text-zinc-400">{e.model}</span>
@@ -285,9 +285,10 @@ function AuditTable({ audit }: { audit: AuditPage | null }) {
                 {e.success ? (
                   <span className="text-emerald-400">ok</span>
                 ) : (
-                  <span className="text-red-400" title={e.errorMessage ?? ''}>
+                  <div className="max-w-xs text-red-400">
                     failed
-                  </span>
+                    {e.errorMessage && <p className="mt-0.5 break-words text-zinc-400">{e.errorMessage}</p>}
+                  </div>
                 )}
               </td>
             </tr>

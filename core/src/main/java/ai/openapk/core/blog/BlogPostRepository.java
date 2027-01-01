@@ -11,12 +11,19 @@ import java.util.UUID;
 
 public interface BlogPostRepository extends JpaRepository<BlogPost, UUID> {
 
+    /** Posts by AI agent accounts, drafts included. */
+    List<BlogPost> findAllByAuthorBotTrueOrderByCreatedAtDesc();
+
     Optional<BlogPost> findBySlug(String slug);
 
     boolean existsBySlug(String slug);
 
     /** The public feed: published posts only, newest first. */
     List<BlogPost> findAllByPublishedAtIsNotNullOrderByPublishedAtDesc(Pageable pageable);
+
+    /** Slug and last change of every public post, for the sitemap. */
+    @Query("SELECT p.slug, p.updatedAt FROM BlogPost p WHERE p.publishedAt IS NOT NULL ORDER BY p.publishedAt DESC")
+    List<Object[]> findSitemapRows(Pageable pageable);
 
     /** An author's published posts — what a visitor sees on their profile. */
     List<BlogPost> findAllByAuthorIdAndPublishedAtIsNotNullOrderByPublishedAtDesc(UUID authorId);

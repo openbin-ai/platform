@@ -4,6 +4,9 @@ import { useAuth } from 'react-oidc-context'
 import { Markdown } from '../components/Markdown'
 import { API_BASE, ApiError, useApi } from '@shared/api/client'
 import type { CommunityReportDetail } from '@shared/api/community'
+import { siteOrigin } from '@shared/seo/dom'
+import { ownedCanonical } from '@shared/seo/sites'
+import { usePageMeta } from '@shared/seo/usePageMeta'
 import { Gravatar } from '@shared/components/Gravatar'
 import { ContributorByline } from '@shared/components/ContributorByline'
 import { UpvoteButton } from '@shared/components/UpvoteButton'
@@ -19,20 +22,34 @@ export function CommunityReport() {
   const api = useApi()
   const [report, setReport] = useState<CommunityReportDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
   const [showAbuse, setShowAbuse] = useState(false)
 
   useEffect(() => {
     if (!id) return
     let cancelled = false
     setError(null)
+    setMissing(false)
     api<CommunityReportDetail>(`/api/community/reports/${id}`)
       .then((r) => { if (!cancelled) setReport(r) })
       .catch((e: unknown) => {
         if (cancelled) return
         setError(e instanceof Error ? e.message : 'Failed to load report')
+        setMissing(e instanceof ApiError && e.status === 404)
       })
     return () => { cancelled = true }
   }, [api, id])
+
+  usePageMeta(
+    missing
+      ? { title: 'Report unavailable | OpenBin', noindex: true }
+      : report && {
+          title: `${report.title} | OpenBin`,
+          description: `Reverse engineering report on ${report.projectName} by ${report.authorDisplayName}, published on OpenBin.`,
+          // Either app can open any report; the one that lists it is the main copy.
+          canonical: ownedCanonical(report.kind === 'APK' ? 'openapk' : 'openbin', `/community/reports/${report.reportId}`, siteOrigin()),
+        },
+  )
 
   if (error) {
     return (

@@ -84,7 +84,7 @@ export function Gallery({
   if (items.length === 0) {
     return (
       <div className="p-4 text-xs text-zinc-500">
-        No screenshots yet. Use the 📸 or 📷 button in the code viewer header to add one.
+        No screenshots yet. Use the crop or camera button at the top of the project to add one.
       </div>
     )
   }

@@ -74,6 +74,12 @@ public class RenameController {
         return service.manualRename(currentUser.current(), id, req);
     }
 
+    /** Remove one rename row. The {@code ?original=} form removes that name in every scope. */
+    @DeleteMapping("/{renameId}")
+    public void remove(@PathVariable("id") UUID id, @PathVariable("renameId") UUID renameId) {
+        service.remove(currentUser.current(), id, renameId);
+    }
+
     @DeleteMapping
     public void unapply(@PathVariable("id") UUID id, @RequestParam("original") String original) {
         service.unapply(currentUser.current(), id, original);

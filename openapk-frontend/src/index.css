@@ -1,8 +1,15 @@
 @import "tailwindcss";
 @import "../../shared/theme/light.css";
+@import "../../shared/theme/prose.css";
+@import "../../shared/theme/workbench.css";
 /* shared/ sits outside this package, so Tailwind's automatic source
    detection does not see its class names. Scan it explicitly. */
 @source "../../shared";
+/* Optional deployment-local sources (see src/localExtensions.ts). These
+   folders are not in the repository; source detection skips files git
+   ignores, so they are named explicitly. Absent folders match nothing. */
+@source "./local";
+@source "../../shared/private";
 
 html, body, #root {
   height: 100%;
@@ -153,4 +160,81 @@ body {
   .report-print { background: white !important; color: #18181b !important; }
   .report-print section { break-inside: avoid; }
   .report-print img { break-inside: avoid; max-height: 8in; }
+}
+
+/* ---------------------------------------------------------------
+ * App theme (set on Layout's root and on the project workspace). Warm
+ * graphite surfaces, one purple accent, square edges. The dark values remap Tailwind's zinc scale inside .workbench, so
+ * every panel follows without its own colors; light mode keeps the shared
+ * palette from shared/theme/light.css.
+ * Plex Mono for code: l/1/I and O/0 stay distinct in obfuscated names.
+ * --------------------------------------------------------------- */
+.workbench {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --default-mono-font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+html:not(.light) .workbench {
+  --color-zinc-50: #f6f3ee;
+  --color-zinc-100: #ebe7e0;
+  --color-zinc-200: #dbd6ce;
+  --color-zinc-300: #c3bdb4;
+  --color-zinc-400: #a39d94;
+  --color-zinc-500: #8a847b;
+  --color-zinc-600: #6b665e;
+  --color-zinc-700: #46423c;
+  --color-zinc-800: #302d29;
+  --color-zinc-900: #1d1b19;
+  --color-zinc-950: #151412;
+}
+.workbench :focus-visible {
+  outline: 2px solid var(--color-purple-400);
+  outline-offset: -2px;
+}
+
+.wb-link { color: var(--color-purple-300); }
+.wb-link:hover { text-decoration: underline; }
+
+.pane-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.pane-handle-left { right: -5px; }
+.pane-handle-right { left: -5px; }
+.pane-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+}
+.pane-handle:hover::after, .pane-handle:active::after, .pane-handle:focus-visible::after {
+  background: var(--color-purple-400);
+}
+
+.code-lines .shiki, .code-plain, .code-lines .shiki-plain {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.code-lines, .code-plain {
+  width: max-content;
+  min-width: 100%;
+  padding: 8px 16px 40vh 0;
+}
+.code-plain { padding-left: 72px; white-space: pre; color: var(--color-zinc-300); }
+.code-lines .shiki-plain { padding-left: 16px; }
+.code-lines code { counter-reset: line; }
+.code-lines .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 48px;
+  margin-right: 24px;
+  text-align: right;
+  color: var(--color-zinc-600);
+  user-select: none;
 }

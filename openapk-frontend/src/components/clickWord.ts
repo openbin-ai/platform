@@ -14,8 +14,8 @@ export type ClickedSymbol = {
   qualifyingClass?: string
 }
 
-const IDENT = /[A-Za-z0-9_$]/
-const IDENT_HEAD = /^[A-Za-z_$][A-Za-z0-9_$]*$/
+const IDENT = /[\p{L}\p{N}_$]/u
+const IDENT_HEAD = /^[\p{L}_$][\p{L}\p{N}_$]*$/u
 
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   type DocLegacy = Document & {

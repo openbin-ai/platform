@@ -69,14 +69,18 @@ public class BlogPublicController {
 
     /**
      * Link-preview page for crawlers (OpenGraph/Twitter tags), redirecting
-     * humans to the app. Share buttons point here; see {@link BlogShareService}.
+     * humans to the app. Preview bots fetching {@code /blog/<slug>} on either
+     * app are routed here by a CloudFront function (infra/cloudfront-blog-og.js),
+     * which uses {@code /share/apk} on openapk.ai (a path, not a query
+     * parameter, because the SPA behaviours may not forward query strings).
      */
-    @GetMapping("/{slug}/share")
-    public ResponseEntity<String> sharePage(@PathVariable String slug) {
+    @GetMapping({"/{slug}/share", "/{slug}/share/{app}"})
+    public ResponseEntity<String> sharePage(@PathVariable String slug,
+                                            @PathVariable(name = "app", required = false) String app) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
-                .body(share.shareHtml(slug));
+                .body(share.shareHtml(slug, "apk".equals(app)));
     }
 
     /**

@@ -57,15 +57,17 @@ function ScrollManager() {
  * where the 1-minute run plays. Not dismissible: it's a marketing headline
  * on a static site, not a repeated in-app nag.
  */
+// Site-wide announcement bar. Currently: the blog relaunch (Dec 2026).
 function BinnyAnnounceBar() {
   return (
     <Link
-      to="/binny"
+      to="/#blog"
       className="relative z-20 block border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-200 backdrop-blur transition hover:bg-amber-500/20"
     >
-      <span className="font-semibold text-amber-100">BINNY Desktop is out.</span> The open source
-      reverse-engineering agent, now as a graphical app on macOS, Linux and Windows.{' '}
-      <span className="underline decoration-amber-400/50 underline-offset-2">Watch the 1-minute run</span>
+      <span className="font-semibold text-amber-100">The blog is rebuilt.</span> Paste screenshots,
+      autosaving drafts, tags and search, link previews, RSS and live project embeds. Posts now share
+      the Community feed.{' '}
+      <span className="underline decoration-amber-400/50 underline-offset-2">See what changed</span>
     </Link>
   )
 }
@@ -78,6 +80,7 @@ const navLinks: { label: string; to?: string; href?: string }[] = [
   { label: 'Features', to: '/#features' },
   { label: 'Docs', href: links.docs },
   { label: 'Community', href: links.community },
+  { label: 'Blog', href: links.blog },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },
 ]
@@ -178,6 +181,7 @@ const footerColumns: { title: string; items: FooterLink[] }[] = [
     title: 'Community',
     items: [
       { label: 'Community reports', href: links.community },
+      { label: 'Research blog', href: links.blog },
       { label: 'Discord', href: links.discord, external: true },
       { label: 'Weekly CTF', href: `${links.docs}/community/ctf` },
       { label: 'GitHub', href: links.github, external: true },

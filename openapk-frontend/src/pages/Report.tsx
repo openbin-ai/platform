@@ -314,16 +314,16 @@ export function ReportEditor({
   }
 
   const titleCls = compact
-    ? 'flex-1 min-w-40 rounded border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none'
-    : 'flex-1 min-w-50 rounded border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none'
+    ? 'flex-1 min-w-40 rounded-sm border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none'
+    : 'flex-1 min-w-50 rounded-sm border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none'
 
   const btnPrimary = compact
-    ? 'rounded bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50'
-    : 'rounded bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50'
+    ? 'rounded-sm bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50'
+    : 'rounded-sm bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50'
 
   const btnSecondary = compact
-    ? 'rounded border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800'
-    : 'rounded border border-zinc-700 px-4 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800'
+    ? 'rounded-sm border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800'
+    : 'rounded-sm border border-zinc-700 px-4 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800'
 
   return (
     <div className={compact ? 'space-y-3' : 'space-y-6'}>
@@ -377,15 +377,15 @@ export function ReportEditor({
             className={btnSecondary}
             title="Open the print-friendly view in a new tab — use the browser's Save as PDF from there"
           >
-            🖨 PDF
+            PDF
           </a>
           {locked ? (
             <button
               onClick={unpublish}
               disabled={publishBusy}
               className={compact
-                ? 'rounded border border-amber-600 bg-amber-700/30 px-2.5 py-1 text-xs font-medium text-amber-100 hover:bg-amber-700/50 disabled:opacity-50'
-                : 'rounded border border-amber-600 bg-amber-700/30 px-4 py-1.5 text-sm font-medium text-amber-100 hover:bg-amber-700/50 disabled:opacity-50'}
+                ? 'rounded-sm border border-amber-600 bg-amber-700/30 px-2.5 py-1 text-xs font-medium text-amber-100 hover:bg-amber-700/50 disabled:opacity-50'
+                : 'rounded-sm border border-amber-600 bg-amber-700/30 px-4 py-1.5 text-sm font-medium text-amber-100 hover:bg-amber-700/50 disabled:opacity-50'}
             >
               {publishBusy ? 'Unpublishing…' : 'Unpublish'}
             </button>
@@ -395,8 +395,8 @@ export function ReportEditor({
               disabled={publishBusy || dirty}
               title={dirty ? 'Save first, then publish' : 'Mark report as final'}
               className={compact
-                ? 'rounded bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-600 disabled:opacity-50'
-                : 'rounded bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-50'}
+                ? 'rounded-sm bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-950 hover:bg-zinc-300 disabled:opacity-50'
+                : 'rounded-sm bg-zinc-100 px-4 py-1.5 text-sm font-medium text-zinc-950 hover:bg-zinc-300 disabled:opacity-50'}
             >
               {publishBusy ? 'Publishing…' : 'Publish'}
             </button>
@@ -410,10 +410,10 @@ export function ReportEditor({
               disabled={communityBusy}
               title="Share this report in the public Community feed"
               className={compact
-                ? 'rounded border border-purple-600 bg-purple-900/40 px-2.5 py-1 text-xs font-medium text-purple-100 hover:bg-purple-900/60 disabled:opacity-50'
-                : 'rounded border border-purple-600 bg-purple-900/40 px-4 py-1.5 text-sm font-medium text-purple-100 hover:bg-purple-900/60 disabled:opacity-50'}
+                ? 'rounded-sm border border-purple-600 bg-purple-900/40 px-2.5 py-1 text-xs font-medium text-purple-100 hover:bg-purple-900/60 disabled:opacity-50'
+                : 'rounded-sm border border-purple-600 bg-purple-900/40 px-4 py-1.5 text-sm font-medium text-purple-100 hover:bg-purple-900/60 disabled:opacity-50'}
             >
-              🌐 Share with community
+              Share with community
             </button>
           )}
           {inCommunity && (
@@ -422,21 +422,21 @@ export function ReportEditor({
               disabled={communityBusy}
               title="Remove this report from the public Community feed"
               className={compact
-                ? 'rounded border border-zinc-600 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50'
-                : 'rounded border border-zinc-600 bg-zinc-800 px-4 py-1.5 text-sm font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50'}
+                ? 'rounded-sm border border-zinc-600 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50'
+                : 'rounded-sm border border-zinc-600 bg-zinc-800 px-4 py-1.5 text-sm font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50'}
             >
               {communityBusy ? 'Removing…' : 'Remove from community'}
             </button>
           )}
         </div>
         {locked && !inCommunity && (
-          <div className="mt-2 rounded border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
+          <div className="mt-2 rounded-sm border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
             🔒 This report is published and read-only. Click <strong>Unpublish</strong> to reopen for edits, or <strong>Share with community</strong> to publish it publicly.
           </div>
         )}
         {inCommunity && reportId && (
-          <div className="mt-2 rounded border border-purple-900/60 bg-purple-950/30 px-3 py-2 text-xs text-purple-200">
-            🌐 Live in the <Link to={`/community/reports/${reportId}`} className="underline">Community feed</Link>
+          <div className="mt-2 rounded-sm border border-purple-900/60 bg-purple-950/30 px-3 py-2 text-xs text-purple-200">
+            Live in the <Link to={`/community/reports/${reportId}`} className="underline">Community feed</Link>
             {malwareType && <> · <span className="font-medium">{malwareType}</span></>}
             {tags.length > 0 && <> · {tags.map(t => `#${t}`).join(' ')}</>}
             {' '}· Anyone with the link can view it.
@@ -445,7 +445,7 @@ export function ReportEditor({
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
           {error}
         </div>
       )}
@@ -475,7 +475,7 @@ export function ReportEditor({
           {!locked && (
             <button
               onClick={addSection}
-              className="w-full rounded-lg border border-dashed border-zinc-700 px-3 py-2 text-sm text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+              className="w-full rounded-sm border border-dashed border-zinc-700 px-3 py-2 text-sm text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
             >
               + Add section
             </button>
@@ -571,7 +571,7 @@ function CommunityPublishModal({
       <select
         value={malwareType}
         onChange={(e) => setMalwareType(e.target.value)}
-        className="mt-1.5 w-full rounded border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-purple-600 focus:outline-none"
+        className="mt-1.5 w-full rounded-sm border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-purple-600 focus:outline-none"
       >
         <option value="">(unspecified)</option>
         {STIX_MALWARE_TYPES.map((t) => (
@@ -591,12 +591,12 @@ function CommunityPublishModal({
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTagFromDraft() } }}
           placeholder="add a tag"
           maxLength={32}
-          className="flex-1 rounded border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
+          className="flex-1 rounded-sm border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-purple-600 focus:outline-none"
         />
         <button
           type="button"
           onClick={addTagFromDraft}
-          className="rounded border border-zinc-700 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800"
+          className="rounded-sm border border-zinc-700 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800"
         >
           Add
         </button>
@@ -618,7 +618,7 @@ function CommunityPublishModal({
         </div>
       )}
 
-      <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded border border-zinc-800 bg-zinc-950/60 p-3">
+      <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded-sm border border-zinc-800 bg-zinc-950/60 p-3">
         <input
           type="checkbox"
           checked={makeProjectPublic}
@@ -640,16 +640,16 @@ function CommunityPublishModal({
       <div className="mt-6 flex items-center justify-end gap-2 border-t border-zinc-800 pt-4">
         <button
           onClick={onClose}
-          className="rounded border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
+          className="rounded-sm border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
         >
           Cancel
         </button>
         <button
           onClick={submit}
           disabled={busy}
-          className="rounded border border-purple-700 bg-purple-900/40 px-4 py-1.5 text-sm text-purple-100 hover:bg-purple-800/60 disabled:opacity-50"
+          className="rounded-sm border border-purple-700 bg-purple-900/40 px-4 py-1.5 text-sm text-purple-100 hover:bg-purple-800/60 disabled:opacity-50"
         >
-          {busy ? 'Publishing…' : '🌐 Publish to community'}
+          {busy ? 'Publishing…' : 'Publish to community'}
         </button>
       </div>
     </ModalShell>
@@ -701,7 +701,7 @@ function SectionCard({
   ))
 
   return (
-    <section className="rounded-lg border border-zinc-800 bg-zinc-900/40">
+    <section className="rounded-sm border border-zinc-800 bg-zinc-900/40">
       <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-2">
         <button
           onClick={onToggle}
@@ -719,7 +719,7 @@ function SectionCard({
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
               if (e.key === 'Escape') setEditingTitle(false)
             }}
-            className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 focus:border-purple-500 focus:outline-none"
+            className="flex-1 rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 focus:border-purple-500 focus:outline-none"
           />
         ) : (
           <button
@@ -735,20 +735,20 @@ function SectionCard({
             <button
               onClick={() => setPickerOpen(true)}
               title="Insert a screenshot from the Gallery"
-              className="shrink-0 rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+              className="shrink-0 rounded-sm border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
             >
-              🖼 Insert
+              Insert
             </button>
             <button
               onClick={() => setPreview(p => !p)}
               title={preview ? 'Edit markdown' : 'Preview rendered'}
-              className={`shrink-0 rounded border px-2 py-1 text-[11px] ${
+              className={`shrink-0 rounded-sm border px-2 py-1 text-[11px] ${
                 preview
                   ? 'border-purple-600 bg-purple-700/30 text-purple-100'
                   : 'border-zinc-700 text-zinc-200 hover:bg-zinc-800'
               }`}
             >
-              {preview ? '✎ Edit' : '👁 Preview'}
+              {preview ? '✎ Edit' : 'Preview'}
             </button>
           </>
         )}
@@ -756,7 +756,7 @@ function SectionCard({
           <button
             onClick={onPopulate}
             disabled={populating}
-            className="shrink-0 rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+            className="shrink-0 rounded-sm border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
             title="Replace this section's content with formatted output from the latest analysis"
           >
             {populating ? 'Pulling…' : 'Pull from analysis'}
@@ -768,7 +768,7 @@ function SectionCard({
               onClick={onMoveUp ?? undefined}
               disabled={!onMoveUp}
               title="Move up"
-              className="shrink-0 rounded border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+              className="shrink-0 rounded-sm border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
             >
               ↑
             </button>
@@ -776,7 +776,7 @@ function SectionCard({
               onClick={onMoveDown ?? undefined}
               disabled={!onMoveDown}
               title="Move down"
-              className="shrink-0 rounded border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+              className="shrink-0 rounded-sm border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
             >
               ↓
             </button>
@@ -786,7 +786,7 @@ function SectionCard({
                 onDelete()
               }}
               title="Delete section"
-              className="shrink-0 rounded border border-red-900/60 px-1.5 py-1 text-[11px] text-red-300 hover:bg-red-950/40"
+              className="shrink-0 rounded-sm border border-red-900/60 px-1.5 py-1 text-[11px] text-red-300 hover:bg-red-950/40"
             >
               ✕
             </button>
@@ -803,7 +803,7 @@ function SectionCard({
                   <AuthenticatedImg
                     src={typeof src === 'string' ? src : ''}
                     alt={alt}
-                    className="my-2 max-w-full rounded border border-zinc-800"
+                    className="my-2 max-w-full rounded-sm border border-zinc-800"
                   />
                 ),
               }}
@@ -827,7 +827,7 @@ function SectionCard({
                   <AuthenticatedImg
                     key={u}
                     src={u}
-                    className="h-16 w-auto rounded border border-zinc-800"
+                    className="h-16 w-auto rounded-sm border border-zinc-800"
                   />
                 ))}
               </div>
@@ -908,12 +908,12 @@ function ApplyTemplateModal({
       ) : (
         <>
           {dirty && (
-            <p className="rounded border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
+            <p className="rounded-sm border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
               You have unsaved changes — applying a template will overwrite them.
             </p>
           )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]">
-            <ul className="max-h-72 overflow-y-auto rounded border border-zinc-800 bg-zinc-950/40">
+            <ul className="max-h-72 overflow-y-auto rounded-sm border border-zinc-800 bg-zinc-950/40">
               {templates.map(t => (
                 <li key={t.id}>
                   <button
@@ -925,7 +925,7 @@ function ApplyTemplateModal({
                     }`}
                   >
                     <span className="font-medium">{t.name}</span>
-                    <span className="text-[11px] uppercase tracking-wide text-zinc-500">
+                    <span className="text-[11px] text-zinc-500">
                       {t.mode === 'ANY' ? 'any mode' : t.mode.replace('_', ' ').toLowerCase()}
                       {' · '}{t.sections.length} sections
                     </span>
@@ -954,7 +954,7 @@ function ApplyTemplateModal({
               type="checkbox"
               checked={replaceTitle}
               onChange={e => setReplaceTitle(e.target.checked)}
-              className="rounded border-zinc-700 bg-zinc-950"
+              className="rounded-sm border-zinc-700 bg-zinc-950"
             />
             Also replace report title with the template name
           </label>
@@ -962,13 +962,13 @@ function ApplyTemplateModal({
       )}
       {error && <p className="text-sm text-red-400">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="rounded border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
+        <button onClick={onClose} className="rounded-sm border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
           Cancel
         </button>
         <button
           onClick={handleApply}
           disabled={applying || !selectedId}
-          className="rounded bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+          className="rounded-sm bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
         >
           {applying ? 'Applying…' : 'Apply'}
         </button>
@@ -1022,7 +1022,7 @@ function SaveAsTemplateModal({
             to edit, or apply it to any project.
           </p>
           <div className="flex justify-end">
-            <button onClick={onClose} className="rounded bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500">
+            <button onClick={onClose} className="rounded-sm bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500">
               Done
             </button>
           </div>
@@ -1030,7 +1030,7 @@ function SaveAsTemplateModal({
       ) : (
         <>
           {dirty && (
-            <p className="rounded border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
+            <p className="rounded-sm border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
               Note: the template snapshots what's currently on the server. Save unsaved changes first if you want them included.
             </p>
           )}
@@ -1042,7 +1042,7 @@ function SaveAsTemplateModal({
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Standard mobile-banking MAR"
-              className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+              className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
             />
           </label>
           <label className="block text-xs text-zinc-400">
@@ -1051,7 +1051,7 @@ function SaveAsTemplateModal({
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}
-              className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+              className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
             />
           </label>
           <label className="block text-xs text-zinc-400">
@@ -1059,7 +1059,7 @@ function SaveAsTemplateModal({
             <select
               value={mode}
               onChange={e => setMode(e.target.value as TemplateMode)}
-              className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+              className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
             >
               <option value="ANY">Any mode</option>
               <option value="MALWARE">Malware (MAR)</option>
@@ -1071,19 +1071,19 @@ function SaveAsTemplateModal({
               type="checkbox"
               checked={blankContent}
               onChange={e => setBlankContent(e.target.checked)}
-              className="rounded border-zinc-700 bg-zinc-950"
+              className="rounded-sm border-zinc-700 bg-zinc-950"
             />
             Clear section content (save only titles + section ids)
           </label>
           {error && <p className="text-sm text-red-400">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button onClick={onClose} className="rounded border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
+            <button onClick={onClose} className="rounded-sm border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving || !name.trim()}
-              className="rounded bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+              className="rounded-sm bg-purple-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
@@ -1101,7 +1101,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl space-y-4 rounded-lg border border-zinc-800 bg-zinc-950 p-5"
+        className="w-full max-w-2xl space-y-4 rounded-sm border border-zinc-800 bg-zinc-950 p-5"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

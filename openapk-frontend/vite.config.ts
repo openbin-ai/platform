@@ -3,6 +3,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import { routePages } from '../shared/seo/routePagesPlugin'
 
 // Resolve third-party deps imported from files in repo-root `shared/` back
 // into THIS app's node_modules. Without these, Rolldown walks up from the
@@ -17,6 +18,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    routePages({ entry: '../shared/seo/appPages.ts', exportName: 'openapk', origin: 'https://openapk.ai' }),
   ],
   resolve: {
     alias: {

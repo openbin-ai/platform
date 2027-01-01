@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '@shared/api/client'
 import { Gravatar } from '@shared/components/Gravatar'
-import type { CommunityReportSummary } from '@shared/api/community'
-import { personalFeedPath } from '@shared/api/social'
+import { useDashboardFeed, type DashboardTab } from '@shared/api/dashboardFeed'
 import iconUrl from '../assets/icon.png'
 import { ctfApi, timeLeft, type CtfHome } from '@shared/api/ctf'
 import { GettingStarted } from '@shared/components/GettingStarted'
@@ -276,22 +275,11 @@ function UsageCard() {
  * not blending into the rest of the page.
  */
 function CommunityHero() {
-  const api = useApi()
   const auth = useAuth()
-  const [tab, setTab] = useState<'foryou' | 'latest'>(auth.isAuthenticated ? 'foryou' : 'latest')
-  const [reports, setReports] = useState<CommunityReportSummary[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setReports(null)
-    setError(null)
-    const path = tab === 'foryou' ? personalFeedPath('bin', 0, 3) : '/api/community/bin/reports?size=3'
-    api<CommunityReportSummary[]>(path)
-      .then((rows) => { if (!cancelled) setReports(rows.slice(0, 3)) })
-      .catch((e: Error) => { if (!cancelled) setError(e.message) })
-    return () => { cancelled = true }
-  }, [api, tab])
+  // Latest first: "For you" only covers people the viewer follows, so opening
+  // on it hid new work from everyone else.
+  const [tab, setTab] = useState<DashboardTab>('latest')
+  const { items, error } = useDashboardFeed('bin', tab)
 
   return (
     <section className="overflow-hidden rounded-xl border border-purple-500/30 bg-linear-to-br from-purple-950/30 via-zinc-950 to-zinc-950 p-6 shadow-[0_8px_40px_rgba(124,58,237,0.08)] sm:p-7">
@@ -307,39 +295,39 @@ function CommunityHero() {
             </span>
           </div>
           <p className="mt-2 max-w-2xl text-sm text-zinc-300 sm:text-base">
-            Collaborative security research from the OpenBin community. Browse
-            published binary RE reports, learn from other researchers' triage,
-            and publish your own findings.
+            Collaborative security research from the OpenBin community. Read
+            published binary RE reports and blog posts, learn from other
+            researchers' triage, and publish your own findings.
           </p>
         </div>
         <Link
           to="/community"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(124,58,237,0.4)] transition hover:bg-purple-500"
         >
-          Browse all reports →
+          Browse community →
         </Link>
       </div>
 
       {auth.isAuthenticated && (
         <div className="mt-5 inline-flex rounded-md border border-zinc-800 bg-zinc-950/40 p-0.5 text-xs">
           <button
-            onClick={() => setTab('foryou')}
-            className={`rounded px-3 py-1 ${tab === 'foryou' ? 'bg-purple-600 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
-          >
-            For you
-          </button>
-          <button
             onClick={() => setTab('latest')}
             className={`rounded px-3 py-1 ${tab === 'latest' ? 'bg-purple-600 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
           >
             Latest
           </button>
+          <button
+            onClick={() => setTab('foryou')}
+            className={`rounded px-3 py-1 ${tab === 'foryou' ? 'bg-purple-600 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+          >
+            For you
+          </button>
         </div>
       )}
 
       {error && <p className="mt-5 text-sm text-red-400">{error}</p>}
-      {!error && reports === null && <SkeletonRows count={3} />}
-      {!error && reports !== null && reports.length === 0 && (
+      {!error && items === null && <SkeletonRows count={3} />}
+      {!error && items !== null && items.length === 0 && (
         <div className="mt-5 rounded-md border border-zinc-800 bg-zinc-950/40 px-4 py-6 text-center">
           {tab === 'foryou' ? (
             <p className="text-sm text-zinc-300">
@@ -348,13 +336,13 @@ function CommunityHero() {
                 onClick={() => setTab('latest')}
                 className="font-medium text-purple-300 underline-offset-4 hover:underline"
               >
-                Browse the latest reports
+                See the latest
               </button>{' '}
               and follow researchers whose work you want to see.
             </p>
           ) : (
             <p className="text-sm text-zinc-300">
-              No community reports yet —{' '}
+              Nothing published yet —{' '}
               <Link to="/projects" className="font-medium text-purple-300 underline-offset-4 hover:underline">
                 be the first to publish
               </Link>
@@ -363,31 +351,35 @@ function CommunityHero() {
           )}
         </div>
       )}
-      {reports !== null && reports.length > 0 && (
+      {items !== null && items.length > 0 && (
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {reports.map((r) => (
-            <li key={r.reportId}>
+          {items.map((item) => {
+            const { report, post, at } = item
+            const entry = item.type === 'report' ? item.report : item.post
+            return (
+            <li key={report?.reportId ?? post?.id}>
               <Link
-                to={`/community/reports/${r.reportId}`}
+                to={report ? `/community/reports/${report.reportId}` : `/blog/${post?.slug}`}
                 className="block h-full rounded-md border border-zinc-800 bg-zinc-950/60 p-3 transition hover:border-purple-500/40 hover:bg-zinc-900/60"
               >
                 <div className="flex items-start gap-2.5">
-                  <Gravatar emailMd5={r.authorEmailMd5} size={28} className="shrink-0" />
+                  <Gravatar emailMd5={entry.authorEmailMd5} size={28} className="shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-sm font-medium text-zinc-100">{r.title}</div>
+                    <div className="line-clamp-2 text-sm font-medium text-zinc-100">{entry.title}</div>
                     <div className="mt-1 truncate text-xs text-zinc-500">
-                      {r.authorDisplayName} · {formatRelative(r.communityPublishedAt)}
+                      {entry.authorDisplayName} · {formatRelative(at)}
                     </div>
-                    {r.malwareType && (
-                      <div className="mt-1.5 inline-block rounded border border-amber-700/60 bg-amber-950/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-300">
-                        {r.malwareType}
+                    {(post || report?.malwareType) && (
+                      <div className={`mt-1.5 inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${post ? 'border-zinc-700 bg-zinc-900 text-zinc-300' : 'border-amber-700/60 bg-amber-950/40 text-amber-300'}`}>
+                        {post ? 'blog post' : report?.malwareType}
                       </div>
                     )}
                   </div>
                 </div>
               </Link>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </section>

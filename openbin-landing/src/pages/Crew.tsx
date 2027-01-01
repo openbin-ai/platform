@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { PageHero, SectionHeading } from '../components/ui'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { captain, crew, type CrewMember } from '../data/crew'
 import { links } from '../site'
@@ -17,11 +18,7 @@ const missionSteps: { who: string; what: string }[] = [
 const starterMissions = ['Quick triage', 'Full malware analysis', 'Android', 'Vulnerability hunting', 'Config extraction', 'IOC sweep']
 
 export default function Crew() {
-  usePageMeta(
-    'Meet the crew — BINNY\'s specialist agents | OpenBin',
-    'BINNY is a captain with a crew of six specialist agents: Siggy, Twine, Trace, Hex, Dex and Parity. Each has one job and only the tools that job needs.',
-    '/crew',
-  )
+  usePageMeta(PAGES.crew)
   return (
     <>
       <PageHero

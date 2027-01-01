@@ -74,14 +74,14 @@ export function ReportTemplates() {
         </div>
         <button
           onClick={() => setEditing('new')}
-          className="shrink-0 rounded bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500"
+          className="shrink-0 rounded-sm bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500"
         >
           + New template
         </button>
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
           {error}
         </div>
       )}
@@ -89,20 +89,20 @@ export function ReportTemplates() {
       {loading ? (
         <p className="text-zinc-500">Loading…</p>
       ) : templates.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center">
+        <div className="rounded-sm border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center">
           <p className="text-zinc-300">No templates yet.</p>
           <p className="mt-1 text-sm text-zinc-500">
             Create one here, or save a project's current report from its report editor.
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40">
+        <ul className="divide-y divide-zinc-800 rounded-sm border border-zinc-800 bg-zinc-900/40">
           {templates.map(t => (
             <li key={t.id} className="flex items-start gap-4 p-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-zinc-100">{t.name}</span>
-                  <span className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] uppercase tracking-wide text-zinc-300">
+                  <span className="rounded-sm bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
                     {t.mode === 'ANY' ? 'any' : t.mode.replace('_', ' ').toLowerCase()}
                   </span>
                   <span className="text-xs text-zinc-500">{t.sections.length} sections</span>
@@ -116,13 +116,13 @@ export function ReportTemplates() {
               </div>
               <button
                 onClick={() => setEditing(t)}
-                className="rounded border border-zinc-700 px-3 py-1 text-sm text-zinc-200 hover:bg-zinc-800"
+                className="rounded-sm border border-zinc-700 px-3 py-1 text-sm text-zinc-200 hover:bg-zinc-800"
               >
                 Edit
               </button>
               <button
                 onClick={() => handleDelete(t)}
-                className="rounded border border-red-900/60 px-3 py-1 text-sm text-red-300 hover:bg-red-950/40"
+                className="rounded-sm border border-red-900/60 px-3 py-1 text-sm text-red-300 hover:bg-red-950/40"
               >
                 Delete
               </button>
@@ -197,13 +197,13 @@ function TemplateEditor({
           {initial ? `Edit template — ${initial.name}` : 'New template'}
         </h1>
         <div className="flex gap-2">
-          <button onClick={onCancel} className="rounded border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
+          <button onClick={onCancel} className="rounded-sm border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={saving || !name.trim()}
-            className="rounded bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+            className="rounded-sm bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -211,7 +211,7 @@ function TemplateEditor({
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
           {error}
         </div>
       )}
@@ -223,7 +223,7 @@ function TemplateEditor({
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Standard mobile-banking MAR"
-            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+            className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
           />
         </label>
         <label className="block text-xs text-zinc-400">
@@ -231,7 +231,7 @@ function TemplateEditor({
           <select
             value={mode}
             onChange={e => setMode(e.target.value as TemplateMode)}
-            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+            className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
           >
             <option value="ANY">Any mode</option>
             <option value="MALWARE">Malware (MAR)</option>
@@ -244,45 +244,45 @@ function TemplateEditor({
             value={description ?? ''}
             onChange={e => setDescription(e.target.value)}
             rows={2}
-            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+            className="mt-1 w-full rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
           />
         </label>
       </div>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-400">
+          <h2 className="text-sm font-semibold text-zinc-100">
             Sections ({sections.length})
           </h2>
         </div>
         {sections.length === 0 ? (
-          <p className="rounded border border-dashed border-zinc-800 bg-zinc-900/40 px-4 py-6 text-center text-sm text-zinc-500">
+          <p className="rounded-sm border border-dashed border-zinc-800 bg-zinc-900/40 px-4 py-6 text-center text-sm text-zinc-500">
             No sections yet. Add one below.
           </p>
         ) : (
           <ol className="space-y-3">
             {sections.map((s, idx) => (
-              <li key={s.id} className="rounded-lg border border-zinc-800 bg-zinc-900/40">
+              <li key={s.id} className="rounded-sm border border-zinc-800 bg-zinc-900/40">
                 <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-2">
                   <span className="text-xs text-zinc-500">{idx + 1}.</span>
                   <input
                     value={s.title}
                     onChange={e => update(s.id, { title: e.target.value })}
                     placeholder="Section title"
-                    className="flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none"
+                    className="flex-1 rounded-sm border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-zinc-100 hover:border-zinc-700 focus:border-purple-500 focus:outline-none"
                   />
                   <span className="font-mono text-[11px] text-zinc-500">id: {s.id}</span>
                   <button
                     onClick={() => move(s.id, -1)}
                     disabled={idx === 0}
                     title="Move up"
-                    className="shrink-0 rounded border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                    className="shrink-0 rounded-sm border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                   >↑</button>
                   <button
                     onClick={() => move(s.id, 1)}
                     disabled={idx === sections.length - 1}
                     title="Move down"
-                    className="shrink-0 rounded border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                    className="shrink-0 rounded-sm border border-zinc-700 px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                   >↓</button>
                   <button
                     onClick={() => {
@@ -290,7 +290,7 @@ function TemplateEditor({
                       deleteSection(s.id)
                     }}
                     title="Delete section"
-                    className="shrink-0 rounded border border-red-900/60 px-1.5 py-1 text-[11px] text-red-300 hover:bg-red-950/40"
+                    className="shrink-0 rounded-sm border border-red-900/60 px-1.5 py-1 text-[11px] text-red-300 hover:bg-red-950/40"
                   >✕</button>
                 </div>
                 <textarea
@@ -306,7 +306,7 @@ function TemplateEditor({
         )}
         <button
           onClick={addSection}
-          className="w-full rounded-lg border border-dashed border-zinc-700 px-3 py-2 text-sm text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+          className="w-full rounded-sm border border-dashed border-zinc-700 px-3 py-2 text-sm text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
         >
           + Add section
         </button>

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
-import { Star, BookOpen, ArrowRight } from 'lucide-react'
+import { Star, BookOpen, ArrowRight, ImagePlus, Save, Tags, Share2, Rss, Boxes } from 'lucide-react'
+import { links } from '../site'
 import DecryptedText from '../components/DecryptedText'
 import { TabbedShowcase } from '../components/TabbedShowcase'
 import { YouTubeFacade } from '../components/YouTubeFacade'
 import { LiveStats } from '../components/LiveStats'
 import { SupportedByAws } from '../components/SupportedByAws'
 import { CrewAvatar } from '../components/CrewAvatar'
-import { SectionHeading } from '../components/ui'
+import { SectionHeading, primaryButton, secondaryButton } from '../components/ui'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { lineup } from '../data/crew'
 import { coreTeam } from '../data/people'
@@ -18,16 +20,13 @@ import openapkIcon from '../assets/openapk-icon.png'
 export default function Home() {
   // Title and description match index.html: the "AI decompiler" keywords
   // stay there for SEO, see the note in Hero.
-  usePageMeta(
-    'OpenBin — Free AI Decompiler & Online Reverse Engineering Platform',
-    'Free, open-source AI platform for reverse engineering and decompilation. Analyze malware in native binaries, Android APKs, npm & PyPI packages, PowerShell and shell scripts — right in your browser. Collaborate with researchers, publish findings, bring your own LLM key.',
-    '/',
-  )
+  usePageMeta(PAGES.home)
   return (
     <>
       <Hero />
       <GetStarted />
       <BinnyTeaser />
+      <BlogTeaser />
       <CrewStrip />
       <Platforms />
       <Inputs />
@@ -191,6 +190,42 @@ function BinnyTeaser() {
             <YouTubeFacade id={BINNY_DESKTOP_VIDEO} title="BINNY Desktop: one full run in a minute" />
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+// The blog relaunch (Dec 2026): rebuilt from user feedback. Links go to the
+// app, where the blog lives; posts are shared by OpenBin and OpenAPK.
+const BLOG_FEATURES = [
+  { icon: ImagePlus, title: 'Screenshots in one paste', body: 'Paste or drop disassembly and graph captures straight into the editor. They upload as you write.' },
+  { icon: Save, title: 'Drafts that never get lost', body: 'Drafts autosave. Published posts only change when you press Update, so a half-finished edit never goes live.' },
+  { icon: Boxes, title: 'Live project embeds', body: 'Paste a public project or report link on its own line and it becomes a live card. A SHA-256 gets VirusTotal and MalwareBazaar lookups.' },
+  { icon: Tags, title: 'Tags, search and top posts', body: 'Full-text search, tags, a Top tab and a Following tab. Your followers get notified when you publish.' },
+  { icon: Share2, title: 'Link previews that work', body: 'Title, summary and cover image on X, LinkedIn, Slack and Discord. Tables, code highlighting and a table of contents built in.' },
+  { icon: Rss, title: 'RSS and the Community feed', body: 'Site-wide and per-author RSS. Posts show up next to published reports in the Community feed.' },
+]
+
+function BlogTeaser() {
+  return (
+    <section id="blog" className="mx-auto max-w-6xl scroll-mt-20 px-6 pt-8 pb-20">
+      <SectionHeading
+        label="New · the research blog"
+        title="Write up your research where the research lives."
+        intro="You told us the blog was painful. We rebuilt it around how reverse engineers actually write."
+      />
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {BLOG_FEATURES.map((f) => (
+          <li key={f.title} className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-5">
+            <f.icon aria-hidden className="h-5 w-5 text-amber-400" />
+            <h3 className="mt-3 text-base font-semibold text-zinc-50">{f.title}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">{f.body}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <a href={links.blogNew} className={primaryButton}>Write a post</a>
+        <a href={links.blog} className={secondaryButton}>Read the blog</a>
       </div>
     </section>
   )
@@ -449,7 +484,7 @@ function CTA() {
           Open app.openbin.ai
         </a>
         <a
-          href="https://discord.gg/HQsCZBHXwc"
+          href="https://discord.gg/qTu9NFFnjs"
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-md border border-zinc-700 bg-zinc-900/60 px-6 py-3 text-base text-zinc-100 hover:bg-zinc-800/60"

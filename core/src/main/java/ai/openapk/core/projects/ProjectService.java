@@ -1022,7 +1022,8 @@ public class ProjectService {
                 content = new String(bytes, StandardCharsets.UTF_8);
                 // Apply project's accepted renames so the API + AI agents see the
                 // user's deobfuscated names everywhere.
-                content = renameService.applyMapToContent(id, content);
+                String renamePath = root.relativize(resolved).toString().replace('\\', '/');
+                content = renameService.applyMapToContent(id, renamePath, content);
                 encoding = "utf-8";
             } else {
                 content = "";

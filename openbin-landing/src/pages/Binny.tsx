@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { YouTubeFacade } from '../components/YouTubeFacade'
 import { CrewAvatar } from '../components/CrewAvatar'
 import { PageHero, SectionHeading } from '../components/ui'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { lineup } from '../data/crew'
 import { links } from '../site'
@@ -27,11 +28,7 @@ const modes: { name: string; body: string }[] = [
 const models = ['Claude', 'GPT', 'DeepSeek', 'Qwen', 'Kimi', 'Gemini', 'Bedrock', 'Ollama', 'LM Studio']
 
 export default function Binny() {
-  usePageMeta(
-    'BINNY — open source AI agent for reverse engineering | OpenBin',
-    'BINNY is an open source agent harness for reverse engineering: tools, playbooks, a sealed sandbox and local Ghidra. Bring Claude, GPT, Gemini or a local model. Terminal and desktop app for macOS, Linux and Windows.',
-    '/binny',
-  )
+  usePageMeta(PAGES.binny)
   return (
     <>
       <PageHero

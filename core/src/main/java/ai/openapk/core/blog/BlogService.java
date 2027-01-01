@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import ai.openapk.core.blog.dto.BlogPostRequest;
 import ai.openapk.core.blog.dto.BlogPostSummary;
 import ai.openapk.core.reports.CommunityService;
+import ai.openapk.core.social.FollowRepository;
 import ai.openapk.core.social.ReportCommentRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,7 @@ public class BlogService {
     private final BlogImageService images;
     private final NamedParameterJdbcTemplate jdbc;
     private final NotificationService notifications;
+    private final FollowRepository follows;
 
     /** Max tags per post; more than this stops being a classification. */
     static final int MAX_TAGS = 5;
@@ -58,13 +60,15 @@ public class BlogService {
 
     public BlogService(BlogPostRepository posts, PostVoteRepository votes,
                        ReportCommentRepository comments, BlogImageService images,
-                       NamedParameterJdbcTemplate jdbc, NotificationService notifications) {
+                       NamedParameterJdbcTemplate jdbc, NotificationService notifications,
+                       FollowRepository follows) {
         this.posts = posts;
         this.votes = votes;
         this.comments = comments;
         this.images = images;
         this.jdbc = jdbc;
         this.notifications = notifications;
+        this.follows = follows;
     }
 
     /** Feed filters. Every field optional; see {@link #feedPage}. */
@@ -213,20 +217,31 @@ public class BlogService {
     @Transactional
     public BlogPostDetail update(User caller, UUID id, BlogPostRequest req) {
         BlogPost post = own(caller, id);
-        post.setTitle(req.title().strip());
-        post.setSummary(blankToNull(req.summary()));
-        post.setBodyMd(req.bodyMd());
-        post.setCoverImageUrl(validCover(post.getId(), req.coverImageUrl()));
-        post.setTags(normalizeTags(req.tags()));
-        // Slug intentionally NOT recomputed here: it's settled once at first
-        // publish (see publish) and frozen after, because moving it breaks
-        // every shared link.
+        // Otherwise an agent could get one text approved and swap in another.
+        if (caller.isBot() && post.isPublished()) throw needsReview();
+        apply(post, req);
         return detail(posts.save(post), caller, true);
     }
 
     @Transactional
     public BlogPostDetail publish(User caller, UUID id, boolean publish) {
         BlogPost post = own(caller, id);
+        if (publish && caller.isBot()) throw needsReview();
+        return detail(setPublished(post, publish), caller, true);
+    }
+
+    private void apply(BlogPost post, BlogPostRequest req) {
+        post.setTitle(req.title().strip());
+        post.setSummary(blankToNull(req.summary()));
+        post.setBodyMd(req.bodyMd());
+        post.setCoverImageUrl(validCover(post.getId(), req.coverImageUrl()));
+        post.setTags(normalizeTags(req.tags()));
+        // Slug intentionally NOT recomputed here: it's settled once at first
+        // publish (see setPublished) and frozen after, because moving it
+        // breaks every shared link.
+    }
+
+    private BlogPost setPublished(BlogPost post, boolean publish) {
         if (publish && (post.getBodyMd() == null || post.getBodyMd().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "a post needs some body text before it can be published");
         }
@@ -247,8 +262,62 @@ public class BlogService {
         BlogPost saved = posts.save(post);
         // Followers hear about a post once: unpublish/republish doesn't
         // re-notify (that would be a spam lever).
-        if (firstPublish) notifications.notifyFollowersOfNewPost(caller, saved);
-        return detail(saved, caller, true);
+        if (firstPublish) notifications.notifyFollowersOfNewPost(post.getAuthor(), saved);
+        return saved;
+    }
+
+    // ─── human review of bot posts ──────────────────────────────────────
+    // No access check here: callers must have established that the person is
+    // allowed to review. Every method 404s on a post by a human author.
+
+    /** Every post by a bot account, drafts included, newest first. */
+    @Transactional(readOnly = true)
+    public List<BlogPostSummary> botPosts() {
+        return summarize(posts.findAllByAuthorBotTrueOrderByCreatedAtDesc(), null);
+    }
+
+    @Transactional(readOnly = true)
+    public BlogPostDetail botPost(UUID id) {
+        return detail(byBot(id), null, false);
+    }
+
+    @Transactional
+    public BlogPostDetail updateBotPost(UUID id, BlogPostRequest req) {
+        BlogPost post = byBot(id);
+        apply(post, req);
+        return detail(posts.save(post), null, false);
+    }
+
+    /**
+     * Publish exactly the text the reviewer read. The content comes with the
+     * request, so a draft the bot changed in the meantime can't slip through.
+     */
+    @Transactional
+    public BlogPostDetail approveBotPost(UUID id, BlogPostRequest reviewed) {
+        BlogPost post = byBot(id);
+        apply(post, reviewed);
+        return detail(setPublished(post, true), null, false);
+    }
+
+    @Transactional
+    public BlogPostDetail unpublishBotPost(UUID id) {
+        return detail(setPublished(byBot(id), false), null, false);
+    }
+
+    @Transactional
+    public void deleteBotPost(UUID id) {
+        BlogPost post = byBot(id);
+        posts.delete(post);
+        images.deleteAll(post.getAuthor().getId(), post.getId());
+    }
+
+    private BlogPost byBot(UUID id) {
+        return posts.findById(id).filter(p -> p.getAuthor().isBot()).orElseThrow(BlogService::notFound);
+    }
+
+    private static ResponseStatusException needsReview() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "bot accounts can only write drafts; a person has to approve what goes live");
     }
 
     @Transactional
@@ -324,7 +393,8 @@ public class BlogService {
                 !p.isPublished(),
                 readingMinutes(p.getBodyMd()),
                 p.getCoverImageUrl(),
-                List.copyOf(p.getTags())
+                List.copyOf(p.getTags()),
+                p.getAuthor().isBot()
         )).toList();
     }
 
@@ -355,7 +425,9 @@ public class BlogService {
                 !p.isPublished(),
                 readingMinutes(p.getBodyMd()),
                 p.getCoverImageUrl(),
-                List.copyOf(p.getTags())
+                List.copyOf(p.getTags()),
+                a.isBot(),
+                viewerId != null && !mine && follows.existsByFollowerIdAndFolloweeId(viewerId, a.getId())
         );
     }
 

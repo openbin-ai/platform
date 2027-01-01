@@ -41,5 +41,7 @@ public record ProfileResponse(
         // Published blog posts by this author, newest first.
         List<BlogPostSummary> posts,
         // Weekly CTF record: points, solves and first bloods across all seasons.
-        ai.openapk.core.ctf.dto.CtfDtos.UserStats ctf
+        ai.openapk.core.ctf.dto.CtfDtos.UserStats ctf,
+        // AI agent account; the client shows a badge.
+        boolean isBot
 ) {}

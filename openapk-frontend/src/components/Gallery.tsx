@@ -84,7 +84,7 @@ export function Gallery({
   if (items.length === 0) {
     return (
       <div className="p-4 text-xs text-zinc-500">
-        No screenshots yet. Use the 📸 or 📷 button in the code viewer header to add one.
+        No screenshots yet. Use the crop or camera button above the code to add one.
       </div>
     )
   }
@@ -99,7 +99,7 @@ export function Gallery({
         return (
         <div
           key={item.filename}
-          className={`group relative overflow-hidden rounded border bg-zinc-950 ${
+          className={`group relative overflow-hidden rounded-sm border bg-zinc-950 ${
             selected ? 'border-purple-500 ring-2 ring-purple-500/60' : 'border-zinc-800'
           }`}
         >
@@ -120,7 +120,7 @@ export function Gallery({
               <AuthenticatedImg src={item.url} className={`block ${thumbHCls} w-full object-cover hover:opacity-90`} />
             </button>
           )}
-          <div className="flex items-center justify-between border-t border-zinc-800 px-1.5 py-1 text-[10px] text-zinc-500">
+          <div className="flex items-center justify-between border-t border-zinc-800 px-1.5 py-1 text-[11px] text-zinc-500">
             <span title={new Date(item.createdAt).toLocaleString()}>
               {formatRelative(item.createdAt)}
             </span>
@@ -128,7 +128,7 @@ export function Gallery({
               <button
                 onClick={() => remove(item.filename)}
                 disabled={deletingName === item.filename}
-                className="rounded text-zinc-500 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
+                className="rounded-sm text-zinc-500 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
                 title="Delete"
               >
                 ✕
@@ -146,7 +146,7 @@ export function Gallery({
           <div className="flex items-center justify-end">
             <button
               onClick={() => setLightbox(null)}
-              className="rounded p-1 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+              className="rounded-sm p-1 text-zinc-300 hover:bg-zinc-800 hover:text-white"
               aria-label="Close"
             >
               ✕
@@ -155,10 +155,10 @@ export function Gallery({
           <div className="flex flex-1 items-center justify-center overflow-auto" onClick={e => e.stopPropagation()}>
             <AuthenticatedImg
               src={lightbox.url}
-              className="max-h-full max-w-full rounded border border-zinc-800 object-contain"
+              className="max-h-full max-w-full rounded-sm border border-zinc-800 object-contain"
             />
           </div>
-          <div className="mt-2 text-center text-[11px] text-zinc-400">
+          <div className="mt-2 text-center text-[12px] text-zinc-400">
             <span className="font-mono">{lightbox.filename.slice(0, 16)}…</span>
             {' · '}{(lightbox.sizeBytes / 1024).toFixed(0)} KB
             {' · '}press Esc or click outside to close

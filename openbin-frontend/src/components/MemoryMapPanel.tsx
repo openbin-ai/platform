@@ -26,16 +26,10 @@ const KIND_LABEL: Record<RegionKind, string> = { peripheral: 'Peripheral', ram: 
 /** Rows rendered per expanded region; the rest is summarized, so one hot register cannot flood the DOM. */
 const MAX_REF_ROWS = 300
 
-/** The server's reason out of an ApiError ("400 : {json}"), else a generic line. */
+/** The server's reason, else a generic line. */
 function reason(e: unknown): string {
   if (e instanceof ApiError) {
-    const at = e.message.indexOf('{')
-    if (at >= 0) {
-      try {
-        const j = JSON.parse(e.message.slice(at)) as { message?: string }
-        if (j.message) return j.message
-      } catch { /* not JSON */ }
-    }
+    if (e.reason) return e.reason
     if (e.status === 413) return 'That map is too large to save.'
     if (e.status === 429) return 'Too many saves in a minute. Wait a moment and try again.'
   }

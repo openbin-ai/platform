@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { NotificationsBell } from '@shared/components/NotificationsBell'
 import { useDmUnread } from '@shared/components/dm/useDmUnread'
@@ -22,6 +22,10 @@ export function Layout() {
     (auth.user?.profile?.name as string | undefined) ??
     (auth.user?.profile?.email as string | undefined) ??
     'signed in'
+
+  // An open project fills the window and brings its own bar with the site
+  // links in its menu, so the code gets the height instead.
+  if (useMatch('/projects/:id')) return <main className="h-full overflow-hidden"><Outlet /></main>
 
   return (
     <div className="flex h-full flex-col">
@@ -101,7 +105,7 @@ export function Layout() {
         <span className="mx-2">·</span>
         <Link to="/privacy" className="hover:underline">Privacy</Link>
         <span className="mx-2">·</span>
-        <a href="https://discord.gg/HQsCZBHXwc" target="_blank" rel="noopener noreferrer" className="hover:underline">Discord</a>
+        <a href="https://discord.gg/qTu9NFFnjs" target="_blank" rel="noopener noreferrer" className="hover:underline">Discord</a>
       </footer>
     </div>
   )
@@ -122,11 +126,11 @@ function SettingsNavItem() {
   )
 }
 
-// The one site-wide announcement: the current BINNY release plus the security
-// thanks. Mirrored in openapk-frontend's Layout.tsx (duplicated components,
+// The one site-wide announcement: currently the blog relaunch (Dec 2026).
+// Mirrored in openapk-frontend's Layout.tsx (duplicated components,
 // keep the copies in sync). Dismissible; to announce something new, replace
 // the text and bump the key suffix so it shows again for everyone.
-const ANNOUNCEMENT_KEY = 'openbin.announcement.dismissed.v1'
+const ANNOUNCEMENT_KEY = 'openbin.announcement.dismissed.v2'
 
 function AnnouncementBanner() {
   const [dismissed, setDismissed] = useState(true)
@@ -139,24 +143,14 @@ function AnnouncementBanner() {
     <div className="border-b border-amber-900/50 bg-amber-950/40">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2 text-xs text-amber-200">
         <span className="flex-1">
-          <strong>BINNY v0.1.0-beta.8 is out.</strong> Update with{' '}
-          <code className="rounded bg-amber-900/40 px-1 py-0.5 font-mono text-amber-100">binny update</code> or read the{' '}
-          <a
-            href="https://github.com/openbin-ai/binny/releases/tag/v0.1.0-beta.8"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={link}
-          >release notes</a>
-          . And thank you to{' '}
-          <a href="https://x.com/athm32" target="_blank" rel="noopener noreferrer" className={link}>@athm32</a>{' '}
-          for privately reporting a security bug, now fixed:{' '}
-          <a
-            href="https://openbin.ai/#security-thanks"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={link}
-          >security thanks</a>
-          .
+          <strong>The blog is rebuilt, shaped by your feedback.</strong> Paste screenshots straight in,
+          autosaving drafts, tags and search, link previews, RSS, and live project embeds. Posts now show
+          up in the{' '}
+          <Link to="/community" className={link}>Community feed</Link>{' '}
+          too.{' '}
+          <Link to="/blog/new" className={link}>Write a post</Link>
+          {' · '}
+          <Link to="/blog" className={link}>Read the blog</Link>
         </span>
         <button
           onClick={() => {

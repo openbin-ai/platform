@@ -114,13 +114,13 @@ export function NativeBridge({
     return (
       <div className="p-3">
         {error && (
-          <pre className="overflow-auto rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
+          <pre className="overflow-auto rounded-sm border border-red-900/60 bg-red-950/40 p-2 text-[12px] text-red-300/90">
             {error}
           </pre>
         )}
         <button
           onClick={() => void load()}
-          className="mt-2 rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
+          className="mt-2 rounded-sm border border-zinc-700 px-2 py-1 text-[12px] text-zinc-300 hover:bg-zinc-800"
         >
           Retry
         </button>
@@ -146,16 +146,16 @@ export function NativeBridge({
             onClick={() => void rescan()}
             disabled={!callerCanEdit || rescanning}
             title={!callerCanEdit ? 'Viewer access — rescan is owner/editor-only.' : undefined}
-            className="shrink-0 rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+            className="shrink-0 rounded-sm border border-zinc-700 px-2 py-1 text-[12px] text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
           >
             {rescanning ? 'Rescanning…' : 'Rescan'}
           </button>
         </div>
-        <p className="mt-1 font-mono text-[10px] text-zinc-500">
+        <p className="mt-1 font-mono text-[11px] text-zinc-500">
           Scanned {relTime(view.scannedAt)} · match unanalyzed libs by clicking them in the file tree
         </p>
         {error && (
-          <pre className="mt-2 overflow-auto rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300/90">
+          <pre className="mt-2 overflow-auto rounded-sm border border-red-900/60 bg-red-950/40 p-2 text-[12px] text-red-300/90">
             {error}
           </pre>
         )}
@@ -179,17 +179,17 @@ export function NativeBridge({
                   >
                     lib{lib.shortName}.so
                   </button>
-                  <span className="shrink-0 font-mono text-[10px] text-zinc-500">{lib.archs.join(', ')}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-zinc-500">{lib.archs.join(', ')}</span>
                 </div>
                 {lib.loaders.length === 0 ? (
-                  <p className="mt-1 ml-3 text-[11px] text-zinc-600 italic">no loader call sites found</p>
+                  <p className="mt-1 ml-3 text-[12px] text-zinc-600 italic">no loader call sites found</p>
                 ) : (
                   <ul className="mt-1 ml-3 space-y-0.5">
                     {lib.loaders.map(idx => {
                       const lc = view.loaders[idx]
                       if (!lc) return null
                       return (
-                        <li key={`${lib.shortName}-${idx}`} className="text-[11px]">
+                        <li key={`${lib.shortName}-${idx}`} className="text-[12px]">
                           <button
                             onClick={() => onOpenFile(lc.file, lc.line)}
                             className="font-mono text-zinc-300 hover:text-amber-200 hover:underline"
@@ -216,14 +216,14 @@ export function NativeBridge({
             )}
             {view.nativeMethods.map((m, i) => (
               <li key={`${m.file}-${m.line}-${i}`} className="px-3 py-2">
-                <p className="font-mono text-[10px] text-zinc-500">
+                <p className="font-mono text-[11px] text-zinc-500">
                   {m.packageName ? `${m.packageName}.` : ''}<span className="text-zinc-300">{m.className}</span>
                 </p>
                 <p className="mt-0.5 wrap-break-word font-mono text-xs text-zinc-200">{m.signature}</p>
                 <div className="mt-1 flex items-center gap-2">
                   <button
                     onClick={() => onOpenFile(m.file, m.line)}
-                    className="font-mono text-[11px] text-zinc-400 hover:text-amber-200 hover:underline"
+                    className="font-mono text-[12px] text-zinc-400 hover:text-amber-200 hover:underline"
                   >
                     {basename(m.file)}:{m.line}
                   </button>
@@ -231,14 +231,14 @@ export function NativeBridge({
                   {m.matchedLibPath ? (
                     <button
                       onClick={() => onOpenFile(m.matchedLibPath!)}
-                      className="font-mono text-[11px] text-emerald-400 hover:underline"
+                      className="font-mono text-[12px] text-emerald-400 hover:underline"
                       title={`Found in ${m.matchedLibPath}`}
                     >
                       → {m.expectedJniName} <span className="text-zinc-500">({basename(m.matchedLibPath)})</span>
                     </button>
                   ) : (
                     <span
-                      className="font-mono text-[11px] text-zinc-600 italic"
+                      className="font-mono text-[12px] text-zinc-600 italic"
                       title={`Expected JNI symbol: ${m.expectedJniName}`}
                     >
                       no JNI match
@@ -266,13 +266,13 @@ export function NativeBridge({
                   >
                     {basename(lc.file)}:{lc.line}
                   </button>
-                  <span className="shrink-0 font-mono text-[10px] text-zinc-500">{lc.method}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-zinc-500">{lc.method}</span>
                 </div>
-                <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                <p className="mt-0.5 font-mono text-[12px] text-zinc-400">
                   → <span className="text-amber-200">{lc.target}</span>
                 </p>
                 {lc.snippet && (
-                  <pre className="mt-1 overflow-x-auto rounded border border-zinc-900 bg-black/40 px-2 py-1 font-mono text-[10px] text-zinc-400">
+                  <pre className="mt-1 overflow-x-auto rounded-sm border border-zinc-900 bg-black/40 px-2 py-1 font-mono text-[11px] text-zinc-400">
                     {lc.snippet}
                   </pre>
                 )}
@@ -299,11 +299,11 @@ function SectionHeader({
   return (
     <button
       onClick={onClick}
-      className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-left text-[11px] font-medium text-zinc-300 backdrop-blur hover:bg-zinc-900"
+      className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-left text-[12px] font-medium text-zinc-300 backdrop-blur hover:bg-zinc-900"
     >
       <span className="font-mono text-zinc-500">{open ? '▾' : '▸'}</span>
       <span>{label}</span>
-      <span className="font-mono text-[10px] text-zinc-500">({count})</span>
+      <span className="font-mono text-[11px] text-zinc-500">({count})</span>
     </button>
   )
 }

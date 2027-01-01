@@ -301,10 +301,14 @@ public class CallChainService {
         return Integer.MAX_VALUE;
     }
 
+    private static String relPath(Path root, Path file) {
+        return root.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
+    }
+
     private String readBody(UUID projectId, Path root, Symbol method) {
         Path file = resolveWithinRoot(root, method.file());
         try {
-            String content = renameService.applyMapToContent(projectId,
+            String content = renameService.applyMapToContent(projectId, relPath(root, file),
                     Files.readString(file, StandardCharsets.UTF_8));
             List<String> lines = List.of(content.split("\n", -1));
             int end = Math.min(computeEndLine(root, method), lines.size());
@@ -322,7 +326,7 @@ public class CallChainService {
     private String readPreview(UUID projectId, Path root, Symbol method, int maxLines) {
         Path file = resolveWithinRoot(root, method.file());
         try {
-            String content = renameService.applyMapToContent(projectId,
+            String content = renameService.applyMapToContent(projectId, relPath(root, file),
                     Files.readString(file, StandardCharsets.UTF_8));
             String[] lines = content.split("\n", -1);
             int from = Math.max(0, method.line() - 1);
@@ -540,7 +544,7 @@ public class CallChainService {
         // ref.file() comes straight from the client-supplied chain — guard it.
         Path file = resolveWithinRoot(root, ref.file());
         try {
-            String content = renameService.applyMapToContent(projectId,
+            String content = renameService.applyMapToContent(projectId, relPath(root, file),
                     Files.readString(file, StandardCharsets.UTF_8));
             List<String> lines = List.of(content.split("\n", -1));
             int depth = 0;

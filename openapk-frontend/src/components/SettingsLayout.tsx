@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useMe } from '@shared/api/me'
+import { settingsExtensions, type SettingsExtension } from '../localExtensions'
 
 // Tabbed /settings page — replaced the old navbar dropdown so settings
 // feels like a real place instead of a menu. Tabs are routes, so each
@@ -27,6 +28,7 @@ export function SettingsLayout() {
         <Tab to="/settings/api-keys">API Keys</Tab>
         <Tab to="/settings/report-templates">Templates</Tab>
         <Tab to="/settings/usage">Usage</Tab>
+        {settingsExtensions.map((x) => <ExtensionTab key={x.path} ext={x} />)}
       </nav>
       <Outlet />
     </div>
@@ -49,4 +51,12 @@ function Tab({ to, children }: { to: string; children: React.ReactNode }) {
       {children}
     </NavLink>
   )
+}
+
+// Own component so an extension's optional visibility hook runs under the
+// rules of hooks (one stable component per extension).
+function ExtensionTab({ ext }: { ext: SettingsExtension }) {
+  const visible = ext.useVisible ? ext.useVisible() : true
+  if (!visible) return null
+  return <Tab to={`/settings/${ext.path}`}>{ext.label}</Tab>
 }

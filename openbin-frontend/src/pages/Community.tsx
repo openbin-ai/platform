@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApi } from '@shared/api/client'
 import {
-  buildFeedQuery,
+  mixedFeedPath,
   SHA256_RE,
   STIX_MALWARE_TYPES,
+  type CommunityFeedItem,
   type CommunityFeedParams,
   type CommunityReportSummary,
+  type FeedType,
 } from '@shared/api/community'
+import { CommunityPostCard } from '@shared/components/CommunityPostCard'
 import { Gravatar } from '@shared/components/Gravatar'
 import { UpvoteButton } from '@shared/components/UpvoteButton'
 
@@ -26,8 +29,11 @@ export function Community() {
   const tags = useMemo(() => search.getAll('tag'), [search])
   const sort = (search.get('sort') === 'trending' ? 'trending' : 'new') as 'new' | 'trending'
   const page = Number(search.get('page') ?? '0') || 0
+  // Reports and blog posts share the feed by default.
+  const typeParam = search.get('type')
+  const feedType: FeedType = typeParam === 'reports' || typeParam === 'posts' ? typeParam : 'all'
 
-  const [items, setItems] = useState<CommunityReportSummary[]>([])
+  const [items, setItems] = useState<CommunityFeedItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,13 +44,14 @@ export function Community() {
       sha256: sha256 || undefined,
       tags: tags.length > 0 ? tags : undefined,
       sort,
+      type: feedType,
       page,
       size: 20,
     }
     let cancelled = false
     setLoading(true)
     setError(null)
-    api<CommunityReportSummary[]>(`/api/community/bin/reports${buildFeedQuery(params)}`)
+    api<CommunityFeedItem[]>(mixedFeedPath('bin', params))
       .then((rows) => { if (!cancelled) setItems(rows) })
       .catch((e: unknown) => {
         if (cancelled) return
@@ -52,7 +59,7 @@ export function Community() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [api, q, malwareType, sha256, sort, page, tags])
+  }, [api, q, malwareType, sha256, sort, feedType, page, tags])
 
   const [queryDraft, setQueryDraft] = useState(q || sha256)
   useEffect(() => { setQueryDraft(q || sha256) }, [q, sha256])
@@ -100,16 +107,24 @@ export function Community() {
           <div>
             <h1 className="text-2xl font-semibold text-zinc-100">Community research</h1>
             <p className="mt-1 text-sm text-zinc-500">
-              Public binary and script analyses contributed by the community. Browse, search by hash or
+              Public binary and script analyses and blog write-ups contributed by the community. Browse, search by hash or
               keyword, and filter by malware type. <Link to="/terms" className="text-amber-400 hover:underline">Terms</Link>.
             </p>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          <Link
+            to="/blog/new"
+            className="rounded border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-500"
+          >
+            Write a post
+          </Link>
           <Link
             to="/community/researchers"
             className="shrink-0 rounded border border-amber-700/60 bg-amber-950/30 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-900/40"
           >
             Find researchers →
           </Link>
+          </div>
         </div>
 
         <form onSubmit={submitSearch} className="mb-4 flex items-center gap-2">
@@ -129,6 +144,20 @@ export function Community() {
         </form>
 
         <div className="mb-6 flex flex-wrap items-center gap-2">
+          <div className="flex overflow-hidden rounded border border-zinc-800 text-xs" role="tablist" aria-label="Show">
+            {([['all', 'All'], ['reports', 'Reports'], ['posts', 'Blog posts']] as const).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={feedType === v}
+                onClick={() => setFilter({ type: v === 'all' ? null : v })}
+                className={`px-2.5 py-1.5 ${feedType === v ? 'border-amber-600 bg-amber-950/40 text-amber-200' : 'text-zinc-400 hover:text-zinc-200'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <select
             value={sort}
             onChange={(e) => setFilter({ sort: e.target.value === 'trending' ? 'trending' : null })}
@@ -176,7 +205,7 @@ export function Community() {
         )}
         {!loading && !error && items.length === 0 && (
           <div className="rounded border border-zinc-800 bg-zinc-900/40 px-6 py-12 text-center">
-            <p className="text-sm text-zinc-400">No published reports match these filters.</p>
+            <p className="text-sm text-zinc-400">{feedType === 'posts' ? 'No blog posts match these filters.' : 'Nothing published matches these filters.'}</p>
             {hasFilters && (
               <button onClick={clearAll} className="mt-3 text-xs text-amber-400 hover:underline">
                 Clear filters
@@ -186,9 +215,19 @@ export function Community() {
         )}
         {!loading && items.length > 0 && (
           <ul className="space-y-3">
-            {items.map((r) => (
-              <li key={r.reportId}>
-                <FeedCard report={r} onTagClick={toggleTag} />
+            {items.map((it) => it.type === 'post' ? (
+              <li key={`post-${it.post.id}`}>
+                <CommunityPostCard
+                  post={it.post}
+                  accent="amber"
+                  onOpen={() => navigate(`/blog/${it.post.slug}`)}
+                  onAuthor={() => navigate(`/u/${it.post.authorId}`)}
+                  onTag={(t) => navigate(`/blog?tag=${encodeURIComponent(t)}`)}
+                />
+              </li>
+            ) : (
+              <li key={it.report.reportId}>
+                <FeedCard report={it.report} onTagClick={toggleTag} />
               </li>
             ))}
           </ul>

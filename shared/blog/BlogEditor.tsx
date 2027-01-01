@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { API_BASE, useApi } from '@shared/api/client'
+import { API_BASE, ApiError, useApi } from '@shared/api/client'
 import { useBlogHost } from './BlogContext'
+import { useScrollSync } from './useScrollSync'
 import {
   createPostPath,
   deletePostPath,
@@ -47,6 +48,12 @@ const IMAGE_RE = /^image\/(png|jpeg|gif|webp)$/
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 type Backup = { title: string; summary: string; body: string; cover?: string | null; tags?: string[]; at: number }
 const MAX_TAGS = 5
+/**
+ * Split view: two panes of equal, bounded height, each scrolling on its own.
+ * 14rem is the app header, footer and banner plus the sticky toolbar, so both
+ * panes fit on screen. Below md the panes stack and grow with the page.
+ */
+const SPLIT_PANE = 'md:h-[calc(100dvh-14rem)] md:min-h-[20rem] md:resize-none'
 
 const backupKey = (id: string | undefined) => `openbin.blog.backup.${id ?? 'new'}`
 
@@ -85,6 +92,7 @@ export function BlogEditor() {
 
   const taRef = useRef<HTMLTextAreaElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
+  const sync = useScrollSync(taRef, body, view === 'split' && !loading)
   // Refs mirror state for async code (save queue, uploads) that must see the
   // latest values rather than the ones captured when it started.
   const postRef = useRef<BlogPostDetail | null>(null)
@@ -137,7 +145,7 @@ export function BlogEditor() {
           setRestore(b)
         }
       } catch (e) {
-        setError(e instanceof Error && e.message.startsWith('404') ? 'Post not found.' : 'Failed to load post.')
+        setError(e instanceof ApiError && e.status === 404 ? 'Post not found.' : 'Failed to load post.')
       } finally {
         setLoading(false)
       }
@@ -539,6 +547,7 @@ export function BlogEditor() {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={onKeyDown}
+              onScroll={sync.onEditorScroll}
               onPaste={(e) => {
                 const files = Array.from(e.clipboardData.files)
                 if (files.some((f) => IMAGE_RE.test(f.type))) {
@@ -549,7 +558,7 @@ export function BlogEditor() {
               placeholder={'Write in markdown.\n\nPaste or drop screenshots straight in — they upload automatically.\nPaste a public OpenBin project or report link on its own line to embed a live card; a SHA-256 on its own line gets lookup links.\nDrop a .md file to import it.'}
               aria-label="Post body (markdown)"
               spellCheck
-              className={`min-h-[65vh] w-full resize-y rounded border bg-zinc-950 px-4 py-3 font-mono text-[13.5px] leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:outline-none ${
+              className={`min-h-[65vh] w-full resize-y rounded border bg-zinc-950 px-4 py-3 font-mono text-[15px] leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:outline-none ${view === 'split' ? SPLIT_PANE : ''} ${
                 dragging ? 'border-purple-500 bg-purple-950/10' : 'border-zinc-800 focus:border-zinc-700'
               }`}
             />
@@ -561,11 +570,11 @@ export function BlogEditor() {
         )}
 
         {view !== 'write' && (
-          <div className="min-h-[65vh] overflow-y-auto rounded border border-zinc-800 bg-zinc-900/30 px-5 py-4">
+          <div ref={sync.paneRef} className={`min-h-[65vh] overflow-y-auto overscroll-contain rounded border border-zinc-800 bg-zinc-900/30 px-5 py-4 ${view === 'split' ? SPLIT_PANE : ''}`}>
             {title.trim() && <h1 className="mb-4 text-2xl font-semibold text-zinc-100">{title}</h1>}
-            <div className="prose prose-invert prose-sm max-w-none prose-zinc prose-headings:text-zinc-200 prose-a:text-purple-400 prose-img:rounded prose-img:border prose-img:border-zinc-800">
+            <div ref={sync.contentRef} className="prose prose-invert prose-sm max-w-none text-[1rem] prose-zinc prose-headings:text-zinc-200 prose-a:text-purple-400 prose-img:rounded prose-img:border prose-img:border-zinc-800">
               {body.trim()
-                ? <Markdown anchors embeds>{body}</Markdown>
+                ? <Markdown anchors embeds onBlocks={sync.onBlocks}>{body}</Markdown>
                 : <p className="text-sm text-zinc-600">Preview appears here.</p>}
             </div>
           </div>

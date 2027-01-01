@@ -102,7 +102,7 @@ export function ApiKeys() {
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
           {error}
         </div>
       )}
@@ -110,7 +110,7 @@ export function ApiKeys() {
       <AddCredentialForm onCreated={refresh} />
 
       <section>
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-zinc-400">
+        <h2 className="mb-3 text-sm font-semibold text-zinc-100">
           Stored credentials
         </h2>
         {loading ? (
@@ -118,13 +118,13 @@ export function ApiKeys() {
         ) : creds.length === 0 ? (
           <p className="text-zinc-500">No credentials yet.</p>
         ) : (
-          <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40">
+          <ul className="divide-y divide-zinc-800 rounded-sm border border-zinc-800 bg-zinc-900/40">
             {creds.map((c) => (
               <li key={c.id} className="flex items-center gap-4 p-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-zinc-100">{c.label}</span>
-                    <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+                    <span className="rounded-sm bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
                       {PROVIDER_LABELS[c.provider]}
                     </span>
                   </div>
@@ -150,14 +150,14 @@ export function ApiKeys() {
                   </div>
                 </div>
                 <button
-                  className="rounded border border-zinc-700 px-3 py-1 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                  className="rounded-sm border border-zinc-700 px-3 py-1 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
                   onClick={() => void handleTest(c.id)}
                   disabled={busyId === c.id}
                 >
                   Test
                 </button>
                 <button
-                  className="rounded border border-red-900/60 px-3 py-1 text-sm text-red-300 hover:bg-red-950/40 disabled:opacity-50"
+                  className="rounded-sm border border-red-900/60 px-3 py-1 text-sm text-red-300 hover:bg-red-950/40 disabled:opacity-50"
                   onClick={() => void handleDelete(c.id)}
                   disabled={busyId === c.id}
                 >
@@ -216,9 +216,9 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5"
+      className="rounded-sm border border-zinc-800 bg-zinc-900/40 p-5"
     >
-      <h2 className="mb-4 text-sm font-medium uppercase tracking-wide text-zinc-400">
+      <h2 className="mb-4 text-sm font-semibold text-zinc-100">
         Add credential
       </h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -226,7 +226,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
           <select
             value={provider}
             onChange={(e) => setProvider(e.target.value as Provider)}
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
           >
             <option value="ANTHROPIC">Anthropic</option>
             <option value="OPENAI">OpenAI</option>
@@ -245,7 +245,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="e.g. personal-anthropic"
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
           />
         </Field>
 
@@ -258,7 +258,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={provider === 'ANTHROPIC' ? 'sk-ant-…' : 'sk-…'}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                 autoComplete="off"
               />
             </Field>
@@ -270,7 +270,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://host/v1"
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                  className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                   autoComplete="off"
                 />
               </Field>
@@ -282,7 +282,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://api.anthropic.com"
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                  className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                   autoComplete="off"
                 />
                 <p className="mt-1 text-xs text-zinc-500">
@@ -300,7 +300,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                 value={accessKeyId}
                 onChange={(e) => setAccessKeyId(e.target.value)}
                 placeholder="AKIA…"
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                 autoComplete="off"
               />
             </Field>
@@ -310,7 +310,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                 required
                 value={secretAccessKey}
                 onChange={(e) => setSecretAccessKey(e.target.value)}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                 autoComplete="off"
               />
             </Field>
@@ -320,7 +320,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                 required
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
               />
             </Field>
             <Field label="Session token (optional)">
@@ -328,7 +328,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
                 type="password"
                 value={sessionToken}
                 onChange={(e) => setSessionToken(e.target.value)}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                className="w-full rounded-sm border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
                 autoComplete="off"
               />
             </Field>
@@ -342,7 +342,7 @@ function AddCredentialForm({ onCreated }: { onCreated: () => void }) {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+          className="rounded-sm bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
         >
           {submitting ? 'Saving…' : 'Add credential'}
         </button>
@@ -362,7 +362,7 @@ function Field({
 }) {
   return (
     <label className={`block ${wide ? 'md:col-span-2' : ''}`}>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400">
+      <span className="mb-1 block text-xs font-semibold text-zinc-100">
         {label}
       </span>
       {children}

@@ -18,6 +18,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import dagre from 'dagre'
 import { useApi } from '@shared/api/client'
+import { highlightC } from '../syntax/highlight'
 
 // =========================================================================
 // Types — kept narrow on purpose so the page only depends on the fields it
@@ -36,6 +37,8 @@ type BinaryFunction = {
   xrefs: Xrefs
   external: boolean
   thunk: boolean
+  // Body exists but the worker's decompile budget ran out before reaching it.
+  body_skipped?: boolean
 }
 type BinaryAnalysis = {
   functions: BinaryFunction[]
@@ -63,6 +66,50 @@ const NODE_HEIGHT = 64
 
 type LayoutDirection = 'TB' | 'LR'
 
+// What a node shows. 'names' is the compact card; the two code views put
+// the function's listing inside the node, the way a disassembler's graph
+// view does, so a call path can be read without leaving the graph.
+type NodeView = 'names' | 'disasm' | 'pseudo'
+const NODE_VIEWS: [NodeView, string][] = [
+  ['names', 'Names'],
+  ['disasm', 'Disassembly'],
+  ['pseudo', 'Pseudocode'],
+]
+
+// Code nodes are sized from their text BEFORE layout (dagre needs real
+// boxes or tall nodes overlap), so these must match the CSS exactly:
+// 11px monospace is ~6.62px per character, each line is 16px tall.
+const CODE_CHAR_W = 6.62
+const CODE_LINE_H = 16
+const CODE_HEAD_H = 44
+const CODE_PAD = 20
+const CODE_MIN_W = 260
+const CODE_MAX_W = 560
+const CODE_MORE_H = 20
+
+/** The lines a node will show for a function in a code view, or null when it has no body. */
+function codeLines(fn: BinaryFunction | null, view: NodeView): string[] | null {
+  if (!fn || view === 'names') return null
+  if (view === 'disasm') {
+    if (!fn.disassembly || fn.disassembly.length === 0) return null
+    const pad = fn.disassembly.reduce((m, l) => Math.max(m, l.addr.length), 0)
+    return fn.disassembly.map((l) => (l.addr ? `${l.addr.padEnd(pad)}  ${l.text}` : l.text))
+  }
+  if (!fn.decompiled || !fn.decompiled.trim()) return null
+  // Ghidra's output opens with a blank line; a node should start at the signature.
+  return fn.decompiled.replace(/^(\s*\n)+/, '').replace(/\s+$/, '').split('\n')
+}
+
+function nodeSize(lines: string[] | null, maxLines: number): { w: number; h: number; shown: number } {
+  if (!lines) return { w: NODE_WIDTH, h: NODE_HEIGHT, shown: 0 }
+  const shown = Math.min(lines.length, maxLines)
+  let longest = 0
+  for (let i = 0; i < shown; i++) longest = Math.max(longest, lines[i].length)
+  const w = Math.round(Math.min(CODE_MAX_W, Math.max(CODE_MIN_W, longest * CODE_CHAR_W + CODE_PAD)))
+  const h = CODE_HEAD_H + shown * CODE_LINE_H + (lines.length > shown ? CODE_MORE_H : 0) + 12
+  return { w, h, shown }
+}
+
 function layoutGraph(
   nodes: Node[],
   edges: Edge[],
@@ -72,8 +119,12 @@ function layoutGraph(
   g.setDefaultEdgeLabel(() => ({}))
   g.setGraph({ rankdir: direction, nodesep: 30, ranksep: 60 })
 
+  const sizeOf = (node: Node) => {
+    const d = node.data as unknown as FnNodeData
+    return { width: d.w, height: d.h }
+  }
   for (const node of nodes) {
-    g.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT })
+    g.setNode(node.id, sizeOf(node))
   }
   for (const edge of edges) {
     g.setEdge(edge.source, edge.target)
@@ -82,11 +133,12 @@ function layoutGraph(
 
   return nodes.map((node) => {
     const positioned = g.node(node.id)
+    const { width, height } = sizeOf(node)
     return {
       ...node,
       position: {
-        x: positioned.x - NODE_WIDTH / 2,
-        y: positioned.y - NODE_HEIGHT / 2,
+        x: positioned.x - width / 2,
+        y: positioned.y - height / 2,
       },
       // For top-to-bottom layouts, edges enter via top and leave via bottom.
       // For left-to-right, swap to left/right. Setting these on the node
@@ -108,6 +160,7 @@ function layoutGraph(
 type GraphData = { nodes: Node[]; edges: Edge[]; truncated: boolean }
 
 const MAX_NODES = 250 // hard cap so a single huge function doesn't lock up the renderer
+const MAX_CODE_NODES = 80 // code views draw hundreds of lines per node, so fewer nodes
 const FANOUT_PER_NODE = 12 // edges expanded from any one node; matches CHAIN_MAX_FANOUT
 
 function buildGraph(
@@ -120,9 +173,12 @@ function buildGraph(
     includeThunks: boolean
     renames: Set<string>
     deobfs: Set<string>
+    view: NodeView
+    maxLines: number
   },
   selectedName: string | null,
 ): GraphData {
+  const maxNodes = opts.view === 'names' ? MAX_NODES : MAX_CODE_NODES
   const rootFn = fnByName.get(rootName)
   if (!rootFn) return { nodes: [], edges: [], truncated: false }
 
@@ -132,7 +188,7 @@ function buildGraph(
 
   function addNode(fn: BinaryFunction | null, name: string, kind: 'root' | 'callee' | 'caller') {
     if (nodes.has(name)) return
-    if (nodes.size >= MAX_NODES) {
+    if (nodes.size >= maxNodes) {
       truncated = true
       return
     }
@@ -140,6 +196,8 @@ function buildGraph(
       if (!opts.includeExternals && fn.external) return
       if (!opts.includeThunks && fn.thunk) return
     }
+    const lines = codeLines(fn, opts.view)
+    const size = nodeSize(lines, opts.maxLines)
     nodes.set(name, {
       id: name,
       type: 'fn',
@@ -151,6 +209,11 @@ function buildGraph(
         renamed: opts.renames.has(name),
         deobf: opts.deobfs.has(name),
         selected: name === selectedName,
+        view: opts.view,
+        code: lines ? lines.slice(0, size.shown).join('\n') : null,
+        hiddenLines: lines ? lines.length - size.shown : 0,
+        w: size.w,
+        h: size.h,
       },
     })
   }
@@ -197,7 +260,7 @@ function buildGraph(
   // every callee node. We don't want a function in the middle of the
   // callees tree to suddenly grow its own caller branch; that's confusing
   // visually. Just show "who calls the root".
-  if (opts.callerDepth > 0 && nodes.size < MAX_NODES) {
+  if (opts.callerDepth > 0 && nodes.size < maxNodes) {
     const upQueue: { name: string; depth: number }[] = [{ name: rootName, depth: 0 }]
     const visitedUp = new Set<string>([rootName])
     while (upQueue.length > 0) {
@@ -238,9 +301,74 @@ type FnNodeData = {
   renamed: boolean
   deobf: boolean
   selected: boolean
+  view: NodeView
+  /** The lines this node shows, already cut to the per-node limit. Null = no body to show. */
+  code: string | null
+  hiddenLines: number
+  w: number
+  h: number
 }
 
-function FunctionNode({ data }: NodeProps) {
+// Highlighted pseudocode is cached by text: the same function is re-rendered
+// on every selection click and relayout, and Shiki is the slow part.
+const highlightCache = new Map<string, string>()
+
+/** Pseudocode block. Paints plain text at once, then swaps in the highlighted HTML. */
+function PseudoBlock({ code }: { code: string }) {
+  const [html, setHtml] = useState<string | null>(() => highlightCache.get(code) ?? null)
+  useEffect(() => {
+    const cached = highlightCache.get(code)
+    if (cached) { setHtml(cached); return }
+    let cancelled = false
+    setHtml(null)
+    void highlightC(code).then((h) => {
+      highlightCache.set(code, h)
+      if (!cancelled) setHtml(h)
+    })
+    return () => { cancelled = true }
+  }, [code])
+  if (html) return <div className="shiki-host graph-code" dangerouslySetInnerHTML={{ __html: html }} />
+  return <pre className="graph-code-plain text-zinc-300">{code}</pre>
+}
+
+/** One listing line: address dimmed, mnemonic coloured, trailing comment dimmed. */
+function AsmLine({ line }: { line: string }) {
+  const m = /^(\S+)(\s{2,})(\S+)(.*)$/.exec(line)
+  if (!m) return <div className="text-zinc-500">{line || ' '}</div>
+  const [, addr, gap, mnemonic, rest] = m
+  const semi = rest.indexOf(';')
+  const operands = semi >= 0 ? rest.slice(0, semi) : rest
+  const comment = semi >= 0 ? rest.slice(semi) : ''
+  return (
+    <div>
+      <span className="text-zinc-500">{addr}</span>
+      {gap}
+      <span className="text-purple-300">{mnemonic}</span>
+      <span className="text-zinc-300">{operands}</span>
+      {comment && <span className="text-zinc-500">{comment}</span>}
+    </div>
+  )
+}
+
+function DisasmBlock({ code }: { code: string }) {
+  const lines = useMemo(() => code.split('\n'), [code])
+  return (
+    <div className="graph-code-plain">
+      {lines.map((l, i) => <AsmLine key={i} line={l} />)}
+    </div>
+  )
+}
+
+/** Why a node in a code view has no listing, in a few words. */
+function noBodyReason(fn: BinaryFunction | null, view: NodeView): string {
+  if (!fn) return 'not in the function list'
+  if (fn.external) return 'external, no body'
+  if (fn.thunk) return 'thunk, no body'
+  if (fn.body_skipped) return 'body not extracted'
+  return view === 'pseudo' ? 'no pseudocode' : 'no disassembly'
+}
+
+function FunctionNode({ data, sourcePosition, targetPosition }: NodeProps) {
   const d = data as unknown as FnNodeData
   const fn = d.fn
   const isExternal = fn?.external ?? false
@@ -277,10 +405,11 @@ function FunctionNode({ data }: NodeProps) {
 
   return (
     <div
-      className={`relative w-[200px] rounded-md border-2 ${borderClass} ${bgClass} px-2 py-1.5 shadow-sm transition-shadow hover:shadow-md`}
+      className={`relative overflow-hidden rounded-md border-2 ${borderClass} ${bgClass} px-2 py-1.5 shadow-sm transition-shadow hover:shadow-md`}
+      style={{ width: d.w, height: d.h }}
       title={fn ? `${d.name}\n${fn.signature || ''}\n${fn.size} bytes` : `${d.name} (not in functions list)`}
     >
-      <Handle type="target" position={Position.Top} style={{ background: 'var(--color-zinc-600)', width: 6, height: 6 }} />
+      <Handle type="target" position={targetPosition ?? Position.Top} style={{ background: 'var(--color-zinc-600)', width: 6, height: 6 }} />
       <div className={`truncate text-[12px] font-mono ${textClass}`}>
         {d.name}
       </div>
@@ -305,9 +434,22 @@ function FunctionNode({ data }: NodeProps) {
           {missing && (
             <span className="rounded bg-zinc-800 px-1 text-[9px] text-zinc-400">?</span>
           )}
+          {d.view !== 'names' && d.code === null && (
+            <span className="text-[9px] text-zinc-500">{noBodyReason(fn, d.view)}</span>
+          )}
         </div>
       </div>
-      <Handle type="source" position={Position.Bottom} style={{ background: 'var(--color-zinc-600)', width: 6, height: 6 }} />
+      {d.code !== null && (
+        <div className="mt-1.5 border-t border-zinc-700/70 pt-1.5">
+          {d.view === 'pseudo' ? <PseudoBlock code={d.code} /> : <DisasmBlock code={d.code} />}
+          {d.hiddenLines > 0 && (
+            <div className="mt-0.5 text-[10px] leading-4 text-zinc-500">
+              {d.hiddenLines.toLocaleString()} more {d.hiddenLines === 1 ? 'line' : 'lines'}. Select the node to read all of it.
+            </div>
+          )}
+        </div>
+      )}
+      <Handle type="source" position={sourcePosition ?? Position.Bottom} style={{ background: 'var(--color-zinc-600)', width: 6, height: 6 }} />
     </div>
   )
 }
@@ -349,6 +491,8 @@ export function CallGraph() {
   // so the graph opens centered on whatever the user was looking at.
   const [searchParams] = useSearchParams()
   const initialRoot = searchParams.get('root')
+  const viewParam = searchParams.get('view')
+  const initialView: NodeView = viewParam === 'disasm' || viewParam === 'pseudo' ? viewParam : 'names'
 
   useEffect(() => {
     let cancelled = false
@@ -400,6 +544,7 @@ export function CallGraph() {
           analysis={analysis}
           deobfNames={deobfNames}
           initialRoot={initialRoot}
+          initialView={initialView}
         />
       </ReactFlowProvider>
     </div>
@@ -429,11 +574,13 @@ function GraphCanvas({
   analysis,
   deobfNames,
   initialRoot,
+  initialView,
 }: {
   projectId: string
   analysis: BinaryAnalysis
   deobfNames: Set<string>
   initialRoot: string | null
+  initialView: NodeView
 }) {
   const fnByName = useMemo(
     () => new Map(analysis.functions.map((f) => [f.name, f])),
@@ -461,6 +608,21 @@ function GraphCanvas({
   const [includeExternals, setIncludeExternals] = useState(false)
   const [includeThunks, setIncludeThunks] = useState(false)
   const [direction, setDirection] = useState<LayoutDirection>('TB')
+  const [view, setViewState] = useState<NodeView>(initialView)
+  const [maxLines, setMaxLines] = useState(24)
+
+  // Keep the view in the URL so a reload, or a link sent to a teammate,
+  // opens the graph the same way.
+  const [, setSearchParams] = useSearchParams()
+  const setView = useCallback((v: NodeView) => {
+    setViewState(v)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (v === 'names') next.delete('view')
+      else next.set('view', v)
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
   // Selected = clicked node in the canvas. Different from `root` (which
   // is the seed of the BFS); selecting a node highlights it and surfaces
@@ -487,10 +649,12 @@ function GraphCanvas({
           includeThunks,
           renames,
           deobfs: deobfNames,
+          view,
+          maxLines,
         },
         selected,
       ),
-    [root, fnByName, calleeDepth, callerDepth, includeExternals, includeThunks, renames, deobfNames, selected],
+    [root, fnByName, calleeDepth, callerDepth, includeExternals, includeThunks, renames, deobfNames, view, maxLines, selected],
   )
 
   const laidOut = useMemo(
@@ -504,7 +668,7 @@ function GraphCanvas({
   // viewport and the user has to manually pan to find the new content.
   useEffect(() => {
     requestAnimationFrame(() => fitView({ padding: 0.2, duration: 400 }))
-  }, [root, calleeDepth, callerDepth, includeExternals, includeThunks, direction, fitView])
+  }, [root, calleeDepth, callerDepth, includeExternals, includeThunks, direction, view, maxLines, fitView])
 
   const onNodeClick = useCallback((_e: unknown, node: Node) => {
     setSelected(node.id)
@@ -520,7 +684,7 @@ function GraphCanvas({
   const selectedFn = selected ? fnByName.get(selected) ?? null : null
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)_320px]">
+    <div className={`grid min-h-0 flex-1 ${view === 'names' ? 'grid-cols-[280px_minmax(0,1fr)_320px]' : 'grid-cols-[280px_minmax(0,1fr)_460px]'}`}>
       {/* Left controls */}
       <aside className="flex min-h-0 flex-col border-r border-zinc-800 p-3 text-xs">
         <div className="space-y-3">
@@ -552,6 +716,40 @@ function GraphCanvas({
                 <li className="px-2 py-1 text-zinc-500">No matches.</li>
               )}
             </ul>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Show in nodes</div>
+            <div className="grid grid-cols-3 overflow-hidden rounded border border-zinc-800" role="radiogroup" aria-label="Show in nodes">
+              {NODE_VIEWS.map(([v, label]) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={view === v}
+                  onClick={() => setView(v)}
+                  className={`px-1 py-1 text-[11px] ${
+                    view === v ? 'bg-purple-600 font-medium text-white' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {view !== 'names' && (
+              <label className="flex items-center justify-between">
+                <span className="text-zinc-400">Lines per node</span>
+                <select
+                  value={maxLines}
+                  onChange={(e) => setMaxLines(Number(e.target.value))}
+                  className="rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[11px] text-zinc-200"
+                >
+                  <option value={12}>12</option>
+                  <option value={24}>24</option>
+                  <option value={48}>48</option>
+                  <option value={120}>120</option>
+                </select>
+              </label>
+            )}
           </div>
 
           <div className="space-y-1">
@@ -614,7 +812,9 @@ function GraphCanvas({
             <div>{graph.nodes.length} nodes · {graph.edges.length} edges</div>
             {graph.truncated && (
               <div className="mt-1 text-amber-400/80">
-                Truncated — increase fan-out cap or narrow scope to see more.
+                {view === 'names'
+                  ? 'Truncated. Narrow the depth to see everything in scope.'
+                  : `Truncated. Code views draw at most ${MAX_CODE_NODES} functions; lower the depth or switch to Names.`}
               </div>
             )}
           </div>
@@ -644,7 +844,8 @@ function GraphCanvas({
           onNodeClick={onNodeClick}
           onNodeDoubleClick={onNodeDoubleClick}
           fitView
-          minZoom={0.1}
+          onlyRenderVisibleElements
+          minZoom={0.05}
           maxZoom={2.5}
           proOptions={{ hideAttribution: true }}
           nodesDraggable={false}
@@ -678,7 +879,7 @@ function GraphCanvas({
       </div>
 
       {/* Right rail — function detail for the selected node */}
-      <aside className="flex min-h-0 flex-col border-l border-zinc-800 p-3 text-xs">
+      <aside className="flex min-h-0 flex-col overflow-y-auto border-l border-zinc-800 p-3 text-xs">
         {!selected || !selectedFn ? (
           <div className="text-zinc-500">
             Click a node to inspect it. Double-click any node to recenter
@@ -716,6 +917,8 @@ function GraphCanvas({
                 Open in code ↗
               </Link>
             </div>
+
+            {view !== 'names' && <SelectedCode fn={selectedFn} view={view} />}
 
             <div>
               <div className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">
@@ -761,6 +964,29 @@ function GraphCanvas({
           </div>
         )}
       </aside>
+    </div>
+  )
+}
+
+/** The whole listing of the selected function, in the same view the nodes use. */
+function SelectedCode({ fn, view }: { fn: BinaryFunction; view: NodeView }) {
+  const lines = useMemo(() => codeLines(fn, view), [fn, view])
+  const code = useMemo(() => (lines ? lines.join('\n') : null), [lines])
+  return (
+    <div>
+      <div className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">
+        {view === 'pseudo' ? 'Pseudocode' : 'Disassembly'}
+        {lines && <span className="ml-1 normal-case tracking-normal text-zinc-600">({lines.length.toLocaleString()} lines)</span>}
+      </div>
+      {code === null ? (
+        <div className="rounded border border-zinc-800 p-2 text-zinc-500">
+          Nothing to show: {noBodyReason(fn, view)}.
+        </div>
+      ) : (
+        <div className="max-h-[45vh] overflow-auto rounded border border-zinc-800 bg-zinc-950 p-2">
+          {view === 'pseudo' ? <PseudoBlock code={code} /> : <DisasmBlock code={code} />}
+        </div>
+      )}
     </div>
   )
 }

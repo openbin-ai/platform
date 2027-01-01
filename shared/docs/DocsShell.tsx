@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePageMeta } from '../seo/usePageMeta'
 import { DOC_SECTIONS } from './content'
 import { Img, Lead, focusRing } from './primitives'
 import { pageVisible, type DocApp, type DocCtx, type DocPage, type DocSection, type InstallScript, type LinkComponent } from './types'
@@ -55,10 +56,12 @@ export function DocsShell({
     setNavOpen(false)
   }, [pathname])
 
-  useEffect(() => {
-    document.title = `${page.title} · ${appName} docs`
-    return () => { document.title = appName }
-  }, [page.title, appName])
+  usePageMeta({
+    title: `${page.title} · ${appName} docs`,
+    description: page.summary,
+    canonical: `/docs/${section.id}/${page.slug}`,
+    noindex: notFound,
+  })
 
   // "/" focuses search unless the user is already typing somewhere.
   useEffect(() => {
@@ -169,7 +172,7 @@ export function DocsShell({
 
               <p className="mt-10 text-xs text-zinc-500">
                 Something missing or wrong on this page? Say so in the{' '}
-                <a href="https://discord.gg/HQsCZBHXwc" target="_blank" rel="noopener noreferrer" className={`rounded text-zinc-300 underline underline-offset-4 ${focusRing}`}>
+                <a href="https://discord.gg/qTu9NFFnjs" target="_blank" rel="noopener noreferrer" className={`rounded text-zinc-300 underline underline-offset-4 ${focusRing}`}>
                   Discord
                 </a>{' '}
                 or open an issue on{' '}
