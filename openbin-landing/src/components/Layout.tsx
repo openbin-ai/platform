@@ -75,6 +75,7 @@ function BinnyAnnounceBar() {
 const navLinks: { label: string; to?: string; href?: string }[] = [
   { label: 'BINNY', to: '/binny' },
   { label: 'Crew', to: '/crew' },
+  { label: 'Plugins', to: '/plugins' },
   { label: 'Features', to: '/#features' },
   { label: 'Docs', href: links.docs },
   { label: 'Community', href: links.community },
@@ -170,6 +171,7 @@ const footerColumns: { title: string; items: FooterLink[] }[] = [
       { label: 'OpenAPK', href: links.openapk },
       { label: 'BINNY', to: '/binny' },
       { label: 'The crew', to: '/crew' },
+      { label: 'Plugins', to: '/plugins' },
       { label: 'Install the CLI', to: '/#install' },
       { label: 'Docs', href: links.docs },
     ],

@@ -207,7 +207,7 @@ public class CommunityController {
      * {@code false} is refused: a realm whose tokens omit the claim has made
      * its own arrangements, and refusing there would lock everyone out.
      */
-    static boolean emailVerifiedEnough(Jwt jwt, boolean selfHosted) {
+    public static boolean emailVerifiedEnough(Jwt jwt, boolean selfHosted) {
         if (selfHosted) return true;
         return !Boolean.FALSE.equals(jwt.getClaimAsBoolean("email_verified"));
     }

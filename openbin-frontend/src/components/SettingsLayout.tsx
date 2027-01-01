@@ -22,10 +22,11 @@ export function SettingsLayout() {
           </Link>
         )}
       </div>
-      <nav className="mb-6 flex gap-1 border-b border-zinc-800 text-sm">
+      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-800 text-sm">
         <Tab to="/settings/profile">Profile</Tab>
         <Tab to="/settings/api-keys">API Keys</Tab>
         <Tab to="/settings/report-templates">Templates</Tab>
+        <Tab to="/settings/plugins">Plugins</Tab>
         <Tab to="/settings/usage">Usage</Tab>
       </nav>
       <Outlet />
@@ -39,7 +40,7 @@ function Tab({ to, children }: { to: string; children: React.ReactNode }) {
       to={to}
       end
       className={({ isActive }) =>
-        `-mb-px border-b-2 px-3 py-2 transition ${
+        `-mb-px shrink-0 border-b-2 px-3 py-2 transition ${
           isActive
             ? 'border-amber-400 text-amber-300'
             : 'border-transparent text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'

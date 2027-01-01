@@ -15,6 +15,7 @@ import { ApiKeys } from './pages/ApiKeys'
 import { Report } from './pages/Report'
 import { ReportPrint } from './pages/ReportPrint'
 import { ReportTemplates } from './pages/ReportTemplates'
+import { Plugins } from './pages/Plugins'
 import { Usage } from './pages/Usage'
 import { CallGraph } from './pages/CallGraph'
 import { Blog } from '@shared/blog/Blog'
@@ -134,6 +135,7 @@ export default function App() {
               <Route path="profile" element={<Profile />} />
               <Route path="api-keys" element={<ApiKeys />} />
               <Route path="report-templates" element={<ReportTemplates />} />
+              <Route path="plugins" element={<Plugins />} />
               <Route path="usage" element={<Usage />} />
             </Route>
           </Route>

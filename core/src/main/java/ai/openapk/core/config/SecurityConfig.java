@@ -114,6 +114,9 @@ public class SecurityConfig {
         var src = new UrlBasedCorsConfigurationSource();
         src.registerCorsConfiguration("/api/public/stats", stats);
         src.registerCorsConfiguration("/api/public/contact", contact);
+        // The plugin marketplace pages on openbin.ai: public reads, like stats.
+        src.registerCorsConfiguration("/api/public/plugins", stats);
+        src.registerCorsConfiguration("/api/public/plugins/**", stats);
         src.registerCorsConfiguration("/**", cfg);
         return src;
     }

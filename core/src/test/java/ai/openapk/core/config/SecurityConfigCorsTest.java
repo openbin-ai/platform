@@ -46,6 +46,19 @@ class SecurityConfigCorsTest {
     }
 
     @Test
+    void pluginMarketplaceIsReadableFromTheLandings() {
+        var src = new SecurityConfig().corsConfigurationSource(props());
+        for (String path : List.of("/api/public/plugins", "/api/public/plugins/demo")) {
+            var cfg = src.getCorsConfiguration(new MockHttpServletRequest("GET", path));
+            assertThat(cfg).isNotNull();
+            assertThat(cfg.checkOrigin("https://openbin.ai")).isEqualTo("https://openbin.ai");
+            assertThat(cfg.checkOrigin("https://evil.example")).isNull();
+            assertThat(cfg.getAllowCredentials()).isFalse();
+            assertThat(cfg.getAllowedMethods()).containsExactly("GET", "OPTIONS");
+        }
+    }
+
+    @Test
     void everythingElseKeepsTheCredentialedAllowList() {
         var src = new SecurityConfig().corsConfigurationSource(props());
         var cfg = src.getCorsConfiguration(new MockHttpServletRequest("GET", "/api/public/projects/x"));
