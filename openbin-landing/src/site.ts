@@ -9,7 +9,7 @@ export const links = {
   openapk: 'https://openapk.ai',
   github: 'https://github.com/openbin-ai/platform',
   binnyRepo: 'https://github.com/openbin-ai/binny',
-  pluginDocs: 'https://github.com/openbin-ai/binny/blob/main/docs/PLUGINS.md',
+  plugins: 'https://app.openbin.ai/plugins',
   discord: 'https://discord.gg/qTu9NFFnjs',
   securityPolicy: 'https://github.com/openbin-ai/platform/blob/master/SECURITY.md',
   contributing: 'https://github.com/openbin-ai/platform/blob/master/CONTRIBUTING.md',

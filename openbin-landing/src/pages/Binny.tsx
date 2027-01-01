@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { YouTubeFacade } from '../components/YouTubeFacade'
 import { CrewAvatar } from '../components/CrewAvatar'
+import { PluginsSection } from '../components/PluginsSection'
 import { PageHero, SectionHeading } from '../components/ui'
 import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -120,6 +121,8 @@ export default function Binny() {
           </div>
         </div>
       </section>
+
+      <PluginsSection />
 
       <section id="install" className="mx-auto max-w-6xl scroll-mt-20 px-6 pb-20">
         <SectionHeading label="Install" title="One command." />

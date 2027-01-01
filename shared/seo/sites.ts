@@ -73,8 +73,15 @@ const CTF: SitePage = {
   description: 'Reverse engineering challenges with a public leaderboard. Solve them in the browser on OpenBin.',
 }
 
+const PLUGINS: SitePage = {
+  path: '/plugins',
+  title: 'BINNY plugins: give the agent new hardware and tools | OpenBin',
+  description:
+    'Browse free plugins for BINNY, the open source reverse-engineering agent. Each one adds tools, skills and sometimes a new crew member.',
+}
+
 export function staticPages(app: SiteApp): SitePage[] {
-  return [HOME[app], ...common(app), ...(app === 'openbin' ? [CTF] : [])]
+  return [HOME[app], ...common(app), ...(app === 'openbin' ? [CTF, PLUGINS] : [])]
 }
 
 /** Public pages whose own title arrives with their data. */
@@ -84,6 +91,7 @@ const PUBLIC_DETAIL = [
   /^\/public\/projects\/[^/]+$/,
   /^\/u\/[^/]+$/,
   /^\/ctf\/[^/]+$/,
+  /^\/plugins\/[^/]+$/,
   /^\/docs(\/.*)?$/,
 ]
 

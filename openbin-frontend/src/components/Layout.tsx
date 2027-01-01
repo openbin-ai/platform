@@ -30,7 +30,7 @@ export function Layout() {
   return (
     <div className="flex h-full flex-col">
       <header className="border-b border-zinc-800 bg-zinc-950">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3">
           <Link
             to="/"
             title="OpenBin"
@@ -41,13 +41,14 @@ export function Layout() {
               OPENBIN<span className="text-amber-400">.AI</span>
             </span>
           </Link>
-          <nav className="flex items-center gap-5 text-sm">
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             {auth.isAuthenticated && (
               <>
                 <NavItem to="/">Dashboard</NavItem>
                 <NavItem to="/projects">Projects</NavItem>
               </>
             )}
+            <NavItem to="/plugins">Plugins</NavItem>
             <NavItem to="/ctf">CTF</NavItem>
             <NavItem to="/blog">Blog</NavItem>
             <NavItem to="/docs">Docs</NavItem>
@@ -75,7 +76,7 @@ export function Layout() {
                 <MessagesNavItem accent="amber" />
                 <NotificationsBell accent="amber" />
                 <div className="flex items-center gap-3 border-l border-zinc-800 pl-6">
-                  <span className="text-zinc-400">{name}</span>
+                  <span className="max-w-32 truncate text-zinc-400" title={name}>{name}</span>
                   <button
                     className="rounded border border-zinc-700 px-3 py-1 text-zinc-300 hover:bg-zinc-800"
                     onClick={() => void auth.signoutRedirect()}

@@ -20,12 +20,6 @@ export const PAGES = {
     description:
       'BINNY is a captain with a crew of six specialist agents: Siggy, Twine, Trace, Hex, Dex and Parity. Each has one job and only the tools that job needs.',
   },
-  plugins: {
-    path: '/plugins',
-    title: 'BINNY plugins: give the agent new hardware and tools | OpenBin',
-    description:
-      'Browse free plugins for BINNY, the open source reverse-engineering agent. Each one adds tools, skills and sometimes a new crew member.',
-  },
   about: {
     path: '/about',
     title: 'About — The Open Binary Project | OpenBin',

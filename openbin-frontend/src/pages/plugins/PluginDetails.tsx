@@ -1,30 +1,31 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, Copy, TriangleAlert } from 'lucide-react'
-import { AccessBadge, Notice, OfficialBadge, PluginIcon } from '../components/plugins'
-import { usePageMeta } from '../lib/usePageMeta'
-import { ACCESS, inOrder, platformNames, shortDate, usePublicApi, type PluginDetail } from '../lib/plugins'
-import { links } from '../site'
+import { ArrowLeft, TriangleAlert } from 'lucide-react'
+import { usePageMeta } from '@shared/seo/usePageMeta'
+import { ACCESS, inOrder, platformNames, pluginPath, shortDate, type PluginDetail } from '@shared/api/plugins'
+import { AccessBadge, CopyText, Notice, OfficialBadge, PluginIcon } from './ui'
+import { useLoad } from './useLoad'
 
-export default function Plugin() {
+/** One plugin's public page. */
+export function PluginDetails() {
   const { id = '' } = useParams()
   const [attempt, setAttempt] = useState(0)
-  const result = usePublicApi<PluginDetail>(`/api/public/plugins/${encodeURIComponent(id)}`, attempt)
-  const name = result.state === 'ok' ? result.data.name : id
-  usePageMeta({
-    title: `${name}: a plugin for BINNY | OpenBin`,
-    description: result.state === 'ok' ? result.data.description : `${id}, a plugin for BINNY, the open source reverse-engineering agent.`,
-    path: `/plugins/${id}`,
-    noindex: result.state === 'missing' || result.state === 'gone',
-  })
+  const result = useLoad<PluginDetail>(pluginPath(id), attempt)
+  usePageMeta(
+    result.state === 'ok'
+      ? { title: `${result.data.name}: a plugin for BINNY | OpenBin`, description: result.data.description, canonical: `/plugins/${id}` }
+      : result.state === 'missing' || result.state === 'gone'
+        ? { title: 'Plugin unavailable | OpenBin', noindex: true }
+        : null,
+  )
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-10">
-      <Link to="/plugins" className="mb-8 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-amber-300">
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      <Link to="/plugins" className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-amber-300">
         <ArrowLeft aria-hidden className="h-4 w-4" /> All plugins
       </Link>
       {result.state === 'loading' && (
-        <div role="status" aria-label="Loading plugin" className="h-96 rounded-xl border border-zinc-800 bg-zinc-950/85 motion-safe:animate-pulse" />
+        <div role="status" aria-label="Loading plugin" className="h-96 rounded-lg border border-zinc-800 bg-zinc-900/40 motion-safe:animate-pulse" />
       )}
       {result.state === 'error' && (
         <Notice title="This plugin didn't load.">
@@ -50,21 +51,21 @@ function Detail({ p }: { p: PluginDetail }) {
       <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <PluginIcon plugin={p} className="h-20 w-20" />
         <div className="min-w-0">
-          <h1 className="break-words text-4xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">{p.name}</h1>
+          <h1 className="break-words text-3xl font-semibold leading-tight text-zinc-100">{p.name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-400">
             {p.official && <OfficialBadge />}
-            <span>by <a href={`${links.app}/u/${p.author.id}`} className="text-zinc-200 underline-offset-4 hover:underline">{p.author.displayName}</a></span>
+            <span>by <Link to={`/u/${p.author.id}`} className="text-zinc-200 underline-offset-4 hover:underline">{p.author.displayName}</Link></span>
             <span>{p.downloads.toLocaleString('en-US')} {p.downloads === 1 ? 'download' : 'downloads'}</span>
           </p>
-          <p className="mt-4 max-w-3xl break-words text-lg leading-relaxed text-zinc-200">{p.description}</p>
+          <p className="mt-3 max-w-3xl break-words text-sm leading-relaxed text-zinc-200">{p.description}</p>
         </div>
       </header>
 
-      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <Panel title="Install">
-            {p.version ? <CopyCommand command={`binny plugin install ${p.id}`} /> : (
-              <p className="text-base text-zinc-300">The author has withdrawn every version, so it can't be installed.</p>
+            {p.version ? <CopyText text={`binny plugin install ${p.id}`} /> : (
+              <p className="text-sm text-zinc-300">The author has withdrawn every version, so it can't be installed.</p>
             )}
             <p className="mt-4 flex gap-3 text-sm leading-relaxed text-zinc-300">
               <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -76,7 +77,7 @@ function Detail({ p }: { p: PluginDetail }) {
           </Panel>
 
           <Panel title="What it says it will do">
-            <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-zinc-200 marker:text-zinc-500">
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-zinc-200 marker:text-zinc-500">
               {p.permissions.map((s, i) => <li key={i} className="break-words">{s}</li>)}
             </ul>
             <p className="mt-4 text-sm text-zinc-400">These are the author's words. BINNY doesn't enforce them.</p>
@@ -103,16 +104,16 @@ function Detail({ p }: { p: PluginDetail }) {
 
           {p.agent && (
             <Panel title="New crew member">
-              <p className="text-base text-zinc-200"><span className="font-semibold text-zinc-50">{p.agent.name}</span> (@{p.agent.id})</p>
-              <p className="mt-1 break-words text-base text-zinc-300">{p.agent.title}</p>
-              <p className="mt-2 break-words text-base leading-relaxed text-zinc-300">{p.agent.blurb.charAt(0).toUpperCase() + p.agent.blurb.slice(1)}</p>
+              <p className="text-sm text-zinc-200"><span className="font-semibold text-zinc-100">{p.agent.name}</span> (@{p.agent.id})</p>
+              <p className="mt-1 break-words text-sm text-zinc-300">{p.agent.title}</p>
+              <p className="mt-2 break-words text-sm leading-relaxed text-zinc-300">{p.agent.blurb.charAt(0).toUpperCase() + p.agent.blurb.slice(1)}</p>
             </Panel>
           )}
 
           {p.readme && (
             <Panel title="README">
               {/* Shown as the text it is: markdown from a stranger is not worth a renderer here. */}
-              <pre className="whitespace-pre-wrap break-words font-sans text-base leading-relaxed text-zinc-300">{p.readme}</pre>
+              <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-zinc-300">{p.readme}</pre>
             </Panel>
           )}
         </div>
@@ -147,7 +148,7 @@ function Detail({ p }: { p: PluginDetail }) {
               {p.versions.map((v) => (
                 <li key={v.version} className="py-3 first:pt-0 last:pb-0">
                   <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className={`break-all font-mono text-sm ${v.yanked ? 'text-zinc-500 line-through' : 'text-zinc-50'}`}>{v.version}</span>
+                    <span className={`break-all font-mono text-sm ${v.yanked ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{v.version}</span>
                     <span className="text-xs text-zinc-400">{shortDate(v.publishedAt)} · {size(v.sizeBytes)}</span>
                   </p>
                   {v.yanked && <p className="mt-1 break-words text-sm text-red-300">Withdrawn{v.yankReason ? `: ${v.yankReason}` : ''}</p>}
@@ -165,8 +166,8 @@ function Detail({ p }: { p: PluginDetail }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-950/85 p-5 sm:p-6">
-      <h2 className="mb-4 text-lg font-semibold text-zinc-50">{title}</h2>
+    <section className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
+      <h2 className="mb-4 text-base font-semibold text-zinc-100">{title}</h2>
       {children}
     </section>
   )
@@ -177,32 +178,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     <div>
       <dt className="text-zinc-500">{label}</dt>
       <dd className="mt-0.5 break-words text-zinc-200">{children}</dd>
-    </div>
-  )
-}
-
-function CopyCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(command)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // No clipboard permission: the command is selectable text right here.
-    }
-  }
-  return (
-    <div className="flex items-center gap-2 rounded-md border border-zinc-700 bg-black/60 py-1.5 pl-4 pr-1.5">
-      <code className="min-w-0 flex-1 break-words font-mono text-sm text-amber-200">{command}</code>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded px-3 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-      >
-        {copied ? <Check aria-hidden className="h-4 w-4" /> : <Copy aria-hidden className="h-4 w-4" />}
-        <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
-      </button>
     </div>
   )
 }

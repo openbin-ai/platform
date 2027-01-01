@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Anonymous marketplace reads (under /api/public/**, which SecurityConfig
- * permits): openbin.ai/plugins and `binny plugin` both use them.
+ * permits): the store in the app, the BINNY page on openbin.ai and `binny plugin` use them.
  */
 @RestController
 @RequestMapping("/api/public/plugins")

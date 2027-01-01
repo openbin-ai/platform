@@ -36,11 +36,11 @@ test('no two pages of an app share a title or path', () => {
 })
 
 test('public routes are indexable, private and unknown ones are not', () => {
-  for (const p of ['/', '/community/', '/blog/a-post', '/community/reports/1', '/public/projects/1', '/u/1', '/docs', '/docs/a/b']) {
+  for (const p of ['/', '/community/', '/blog/a-post', '/community/reports/1', '/public/projects/1', '/u/1', '/plugins', '/plugins/demo', '/docs', '/docs/a/b']) {
     assert.ok(!routeMeta('openbin', p).noindex, p)
     assert.ok(routeMeta('openbin', p).canonical, p)
   }
-  for (const p of ['/blog/new', '/blog/1/edit', '/projects/1', '/settings/usage', '/nope']) {
+  for (const p of ['/blog/new', '/blog/1/edit', '/projects/1', '/settings/usage', '/settings/plugins', '/nope']) {
     assert.ok(routeMeta('openbin', p).noindex, p)
   }
   assert.equal(routeMeta('openapk', '/blog').canonical, 'https://app.openbin.ai/blog')

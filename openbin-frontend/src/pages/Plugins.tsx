@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError, useApi } from '@shared/api/client'
+import { PLUGIN_DOCS } from '@shared/api/plugins'
 
-// The publisher's side of the BINNY plugin marketplace. Browsing is public
-// and lives on openbin.ai/plugins; this is upload, review status, withdraw.
+// The publisher's side of the plugin store: upload, review status, withdraw.
+// Browsing is public, at /plugins (pages/plugins/).
 
 type Version = {
   version: string
@@ -14,8 +16,6 @@ type Version = {
 type Plugin = { id: string; name: string; downloads: number; takenDown: boolean; versions: Version[] }
 
 const MAX_BYTES = 16 * 1024 * 1024
-const MARKETPLACE = 'https://openbin.ai/plugins'
-const DOCS = 'https://github.com/openbin-ai/binny/blob/main/docs/PLUGINS.md'
 
 /** The server's own sentence when it sent one: it says what to fix. */
 function reason(e: unknown): string {
@@ -87,9 +87,9 @@ export function Plugins() {
         <h1 className="text-2xl font-semibold text-zinc-100">Plugins</h1>
         <p className="mt-1 text-zinc-400">
           Publish a plugin for BINNY on the{' '}
-          <a href={MARKETPLACE} className="text-amber-300 hover:underline">plugin marketplace</a>. We read every version
+          <Link to="/plugins" className="text-amber-300 hover:underline">plugin store</Link>. We read every version
           before it goes public.{' '}
-          <a href={DOCS} target="_blank" rel="noopener noreferrer" className="text-amber-300 hover:underline">How to write one</a>
+          <a href={PLUGIN_DOCS} target="_blank" rel="noopener noreferrer" className="text-amber-300 hover:underline">How to write one</a>
         </p>
       </div>
 
@@ -133,7 +133,7 @@ export function Plugins() {
               <span className="text-xs text-zinc-400">
                 {p.downloads.toLocaleString()} {p.downloads === 1 ? 'download' : 'downloads'}
                 {!p.takenDown && p.versions.some((v) => v.status === 'APPROVED') && (
-                  <> · <a href={`${MARKETPLACE}/${p.id}`} className="text-amber-300 hover:underline">View page</a></>
+                  <> · <Link to={`/plugins/${p.id}`} className="text-amber-300 hover:underline">View page</Link></>
                 )}
               </span>
             </div>

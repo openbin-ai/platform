@@ -38,6 +38,8 @@ The OpenBin CLI runs Ghidra/JADX locally for users who'd rather not use cloud co
 - [OpenAPK landing](https://openapk.ai/): product-specific feature tour with screenshots.
 - [Community](https://app.openbin.ai/community): public reverse-engineering reports.
 - [GitHub](https://github.com/openbin-ai): source code, issues, releases.
+- [BINNY plugin store](https://app.openbin.ai/plugins): free plugins that give BINNY new hardware and tools.
+- [Build a BINNY plugin](https://openbin.ai/binny-plugin.md): instructions a coding agent can follow to write, test and release a plugin for BINNY.
 
 ## Glossary
 

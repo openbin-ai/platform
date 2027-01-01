@@ -18,6 +18,8 @@ import { ReportTemplates } from './pages/ReportTemplates'
 import { Plugins } from './pages/Plugins'
 import { Usage } from './pages/Usage'
 import { settingsExtensions } from './localExtensions'
+import { PluginStore } from './pages/plugins/PluginStore'
+import { PluginDetails } from './pages/plugins/PluginDetails'
 import { CallGraph } from './pages/CallGraph'
 import { Blog } from '@shared/blog/Blog'
 import { BlogEditor } from '@shared/blog/BlogEditor'
@@ -75,6 +77,8 @@ export default function App() {
             <Route path="community" element={<Community />} />
             <Route path="ctf" element={<Ctf />} />
             <Route path="ctf/:slug" element={<Ctf />} />
+            <Route path="plugins" element={<PluginStore />} />
+            <Route path="plugins/:id" element={<PluginDetails />} />
             <Route path="community/researchers" element={<ResearcherSearch />} />
             <Route path="community/reports/:id" element={<CommunityReport />} />
             {/* Anonymous read-only project view — shareable public link. */}

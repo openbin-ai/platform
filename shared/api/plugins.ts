@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react'
-import { API_BASE } from '../site'
+// The plugin store's public API (PluginPublicController in core). Used by the
+// store in the OpenBin app and by the BINNY page on openbin.ai, so nothing
+// here may import React. Every string comes from a plugin's author: render it
+// as text.
 
-// The plugin marketplace's public API (PluginPublicController in core).
-// Every string in these comes from a plugin's author: render it as text.
+export const pluginListPath = (o: { q?: string; sort?: string; page?: number; size: number }) =>
+  `/api/public/plugins?${new URLSearchParams({ q: o.q ?? '', sort: o.sort ?? 'downloads', page: String(o.page ?? 0), size: String(o.size) })}`
+export const pluginPath = (id: string) => `/api/public/plugins/${encodeURIComponent(id)}`
+
+/** What to paste into a coding agent. The .md holds the full instructions, so they can improve without a new prompt. */
+export const PLUGIN_AGENT_PROMPT = 'Build a BINNY plugin by following these instructions:\nhttps://openbin.ai/binny-plugin.md'
+export const PLUGIN_DOCS = 'https://github.com/openbin-ai/binny/blob/main/docs/PLUGINS.md'
 
 export type PluginSummary = {
   id: string
@@ -40,37 +47,6 @@ export type PluginDetail = PluginSummary & {
     yanked: boolean
     yankReason: string | null
   }[]
-}
-
-export type Loaded<T> =
-  | { state: 'loading' }
-  | { state: 'ok'; data: T }
-  | { state: 'missing' }
-  | { state: 'gone'; message: string }
-  | { state: 'error' }
-
-/** GETs a public API path. `attempt` is bumped to try again. */
-export function usePublicApi<T>(path: string, attempt = 0): Loaded<T> {
-  const key = `${attempt} ${path}`
-  const [result, setResult] = useState<{ key: string; value: Loaded<T> } | null>(null)
-
-  useEffect(() => {
-    const ctl = new AbortController()
-    const done = (value: Loaded<T>) => {
-      if (!ctl.signal.aborted) setResult({ key, value })
-    }
-    fetch(API_BASE + path, { signal: ctl.signal })
-      .then(async (r) => {
-        if (r.ok) return done({ state: 'ok', data: (await r.json()) as T })
-        if (r.status === 404) return done({ state: 'missing' })
-        if (r.status === 410) return done({ state: 'gone', message: ((await r.json()) as { message?: string }).message ?? '' })
-        done({ state: 'error' })
-      })
-      .catch(() => done({ state: 'error' }))
-    return () => ctl.abort()
-  }, [key, path])
-
-  return result?.key === key ? result.value : { state: 'loading' }
 }
 
 export const ACCESS: Record<string, { label: string; meaning: string; className: string }> = {

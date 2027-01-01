@@ -5,7 +5,7 @@ import { SiteMenu } from '@shared/components/SiteMenu'
 import iconUrl from '../assets/icon.png'
 
 const SITE_LINKS: [string, string][] = [
-  ['/dashboard', 'Dashboard'], ['/projects', 'Projects'], ['/community', 'Community'], ['/ctf', 'CTF'],
+  ['/dashboard', 'Dashboard'], ['/projects', 'Projects'], ['/community', 'Community'], ['/plugins', 'Plugins'], ['/ctf', 'CTF'],
   ['/blog', 'Blog'], ['/docs', 'Docs'], ['/settings/profile', 'Settings'],
 ]
 

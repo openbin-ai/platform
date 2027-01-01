@@ -114,9 +114,13 @@ public class SecurityConfig {
         var src = new UrlBasedCorsConfigurationSource();
         src.registerCorsConfiguration("/api/public/stats", stats);
         src.registerCorsConfiguration("/api/public/contact", contact);
-        // The plugin marketplace pages on openbin.ai: public reads, like stats.
-        src.registerCorsConfiguration("/api/public/plugins", stats);
-        src.registerCorsConfiguration("/api/public/plugins/**", stats);
+        // The plugin store: public reads like stats, but the web apps show it
+        // too, so their origins are allowed as well as the landings'.
+        var plugins = new CorsConfiguration(stats);
+        plugins.setAllowedOrigins(java.util.stream.Stream
+                .concat(STATS_ORIGINS.stream(), props.cors().effectiveOrigins().stream()).distinct().toList());
+        src.registerCorsConfiguration("/api/public/plugins", plugins);
+        src.registerCorsConfiguration("/api/public/plugins/**", plugins);
         src.registerCorsConfiguration("/**", cfg);
         return src;
     }
