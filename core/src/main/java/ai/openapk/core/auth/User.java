@@ -96,6 +96,14 @@ public class User {
     @Column(name = "dm_policy", nullable = false)
     private String dmPolicy = "EVERYONE";
 
+    /**
+     * Operated by an AI agent. Labelled publicly, and may draft blog posts but
+     * not publish them (BlogService). Not updatable through JPA, so a stale
+     * entity flush can't clear it.
+     */
+    @Column(name = "is_bot", nullable = false, updatable = false)
+    private boolean bot;
+
     @PrePersist
     void prePersist() {
         var now = Instant.now();

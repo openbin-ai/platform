@@ -59,6 +59,66 @@ log_warn()  { printf '%s[dev]%s %s\n' "$C_YELLOW" "$C_RESET" "$*"; }
 log_error() { printf '%s[dev]%s %s\n' "$C_RED"    "$C_RESET" "$*" >&2; }
 log_ok()    { printf '%s[dev]%s %s\n' "$C_GREEN"  "$C_RESET" "$*"; }
 
+# ---- ports -----------------------------------------------------------------
+
+port_busy() { ss -tln 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1$"; }
+
+# Other projects on the machine may hold 8081 or 5432. Fall back to a spare
+# port and pass it on, so they can keep running. Set CORE_PORT or
+# OPENAPK_PG_PORT to choose the ports yourself.
+pick_ports() {
+  if [[ -z "${CORE_PORT:-}" ]]; then
+    CORE_PORT=8081
+    if port_busy 8081; then
+      CORE_PORT=18081
+      log_warn "port 8081 is in use by something else, so core will use $CORE_PORT"
+    fi
+  fi
+  if [[ -z "${OPENAPK_PG_PORT:-}" ]]; then
+    # Our own container may already be up; keep whichever port it has.
+    OPENAPK_PG_PORT="$(docker port openapk-postgres 5432/tcp 2>/dev/null | head -1 | sed 's/.*://' || true)"
+    if [[ -z "$OPENAPK_PG_PORT" ]]; then
+      OPENAPK_PG_PORT=5432
+      if port_busy 5432; then
+        OPENAPK_PG_PORT=15432
+        log_warn "port 5432 is in use by something else, so postgres will use $OPENAPK_PG_PORT"
+      fi
+    fi
+  fi
+  export OPENAPK_PG_PORT
+  export SERVER_PORT="$CORE_PORT"
+  export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:$OPENAPK_PG_PORT/openapk"
+  export VITE_API_BASE="http://localhost:$CORE_PORT"
+}
+
+# Core needs a bucket for binary analysis results. Unless one is configured,
+# use the MinIO container from compose.yaml. Its credentials replace any AWS
+# ones in this shell, so a dev run never talks to a real account's storage.
+USE_LOCAL_MINIO=0
+configure_storage() {
+  [[ -n "${OPENAPK_ANALYSIS_S3_BUCKET:-}" ]] && return
+  USE_LOCAL_MINIO=1
+  export OPENAPK_ANALYSIS_S3_BUCKET=openapk-dev
+  export OPENAPK_ANALYSIS_S3_ENDPOINT=http://localhost:9000
+  export OPENAPK_ANALYSIS_S3_REGION=us-east-1
+  export AWS_ACCESS_KEY_ID=minioadmin AWS_SECRET_ACCESS_KEY=minioadmin
+  unset AWS_SESSION_TOKEN AWS_PROFILE
+}
+
+ensure_bucket() {
+  [[ "$USE_LOCAL_MINIO" -eq 1 ]] || return 0
+  local attempts=0
+  until docker exec openapk-minio mc alias set local http://localhost:9000 minioadmin minioadmin >/dev/null 2>&1; do
+    attempts=$((attempts + 1))
+    if [[ "$attempts" -gt 30 ]]; then
+      log_error "minio did not come up in 30s — see: docker logs openapk-minio"
+      exit 1
+    fi
+    sleep 1
+  done
+  docker exec openapk-minio mc mb --ignore-existing "local/$OPENAPK_ANALYSIS_S3_BUCKET" >/dev/null
+}
+
 # ---- preflight ------------------------------------------------------------
 
 preflight() {
@@ -92,6 +152,9 @@ preflight() {
     exit 1
   fi
 
+  pick_ports
+  configure_storage
+
   # Only check ports dev.sh launches directly. The compose stack's ports
   # (5432 postgres, 8080 keycloak, 8000 ghidra, 8001 jadx, 9000/9001 minio)
   # are intentionally held by openapk-* containers that Spring Boot's compose
@@ -102,11 +165,11 @@ preflight() {
   declare -A port_hint=(
     [5173]="openapk-frontend vite — kill with: lsof -ti :5173 | xargs -r kill"
     [5174]="openbin-frontend vite — kill with: lsof -ti :5174 | xargs -r kill"
-    [8081]="another core may be running — find: lsof -i :8081 -P"
+    [$CORE_PORT]="another core may be running — find: lsof -i :$CORE_PORT -P"
   )
   local conflict=0
-  for port in 5173 5174 8081; do
-    if ss -tln 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$port$"; then
+  for port in 5173 5174 "$CORE_PORT"; do
+    if port_busy "$port"; then
       log_error "port $port is already in use — ${port_hint[$port]}"
       conflict=1
     fi
@@ -144,13 +207,14 @@ start_compose_stack() {
     fi
     sleep 1
   done
+  ensure_bucket
   log_ok "compose stack ready"
 }
 
 # Spring Boot core. compose stack is already up by this point so Spring
 # Boot's compose integration logs "skipping startup" cleanly.
 start_core() {
-  log_info "starting core (Spring Boot, port 8081)…"
+  log_info "starting core (Spring Boot, port $CORE_PORT)…"
   (
     cd "$CORE_DIR"
     exec ./mvnw -q spring-boot:run
@@ -187,6 +251,13 @@ start_vite() {
 # launched services (STARTED=1) — otherwise a preflight bailout would
 # tear down compose services the user pre-started outside dev.sh.
 STARTED=0
+descendants() {
+  local child
+  for child in $(pgrep -P "$1"); do
+    descendants "$child"
+    echo "$child"
+  done
+}
 cleanup() {
   echo
   log_info "shutting down…"
@@ -198,8 +269,9 @@ cleanup() {
     name=$(basename "$pidfile" .pid)
     if kill -0 "$pid" 2>/dev/null; then
       log_info "  killing $name (pid $pid)"
-      # SIGTERM first, give it a moment, then SIGKILL the process group.
-      kill "$pid" 2>/dev/null || true
+      # npm and mvnw run the real server as a child that outlives them, so
+      # stop everything below them too. SIGTERM first, SIGKILL if it hangs.
+      kill $(descendants "$pid") "$pid" 2>/dev/null || true
       ( sleep 5 && kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null ) &
     fi
     rm -f "$pidfile"
@@ -234,7 +306,7 @@ echo
 log_ok "stack is coming up. URLs once ready:"
 printf '  %sopenapk-frontend%s   http://localhost:5173/\n'  "$C_GREEN" "$C_RESET"
 printf '  %sopenbin-frontend%s   http://localhost:5174/\n'  "$C_GREEN" "$C_RESET"
-printf '  %score (Spring)%s      http://localhost:8081/actuator/health\n' "$C_GREEN" "$C_RESET"
+printf '  %score (Spring)%s      http://localhost:%s/actuator/health\n' "$C_GREEN" "$C_RESET" "$CORE_PORT"
 printf '  %skeycloak admin%s     http://localhost:8080/admin   (admin / admin)\n' "$C_GREEN" "$C_RESET"
 printf '  %sjadx-worker%s        http://localhost:8001/health\n' "$C_GREEN" "$C_RESET"
 printf '  %sghidra-worker%s      http://localhost:8000/health\n' "$C_GREEN" "$C_RESET"

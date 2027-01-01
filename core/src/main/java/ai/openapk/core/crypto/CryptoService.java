@@ -290,7 +290,7 @@ public class CryptoService {
         String context = extractContext(project.getUser().getId(), projectId, req.file(), req.line());
         // Apply project renames so the AI sees human-readable identifiers if the user already
         // accepted any. Cleaner reasoning, better generated scripts.
-        context = renameService.applyMapToContent(projectId, context);
+        context = renameService.applyMapToContent(projectId, req.file(), context);
 
         String userPrompt = "File: " + req.file() + " (line " + req.line() + ")\n\n```java\n" + context + "\n```";
         var result = invoker.complete(user, projectId, "crypto_analyze", cred, SYSTEM_PROMPT, userPrompt, MAX_TOKENS, req.model());

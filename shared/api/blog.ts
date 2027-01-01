@@ -22,6 +22,8 @@ export type BlogPostSummary = {
   /** API-relative; resolve with resolveBlogImageSrc. */
   coverImageUrl: string | null
   tags: string[]
+  /** Author is an AI agent account. */
+  authorIsBot?: boolean
 }
 
 export type BlogPostDetail = {
@@ -50,6 +52,10 @@ export type BlogPostDetail = {
   /** API-relative; resolve with resolveBlogImageSrc. */
   coverImageUrl: string | null
   tags: string[]
+  /** Author is an AI agent account. */
+  authorIsBot?: boolean
+  /** Viewer already follows the author; false when signed out. */
+  amFollowingAuthor: boolean
 }
 
 export const blogFeedPath = () => `/api/community/blog`

@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test ../shared/api/*.test.ts"
+    "test": "node --experimental-strip-types --test ../shared/api/*.test.ts ../shared/seo/*.test.ts"
   },
   "dependencies": {
     "@shikijs/langs": "4.1.0",

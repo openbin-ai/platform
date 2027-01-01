@@ -350,11 +350,11 @@ function ProjectsTab({
   return (
     <div className="space-y-6">
       {/* Two upload entry points side-by-side. Native binaries point at the
-          CLI (Ghidra cloud is sunset); NPM packages are cheap to analyze
+          CLI (decompiling is local); NPM packages are cheap to analyze
           in Lambda, so we accept them as web uploads. Both cards share the
           same vertical rhythm so neither feels "secondary." */}
       <div className="grid gap-4 md:grid-cols-2">
-        <GhidraSunsetCard />
+        <CliStartCard />
         <ScriptUploadCard
           onUploaded={notifyListChanged}
           onError={(msg) => window.dispatchEvent(new CustomEvent('openbin:projects:error', { detail: msg }))}
@@ -389,7 +389,7 @@ function ProjectsTab({
         <p className="text-zinc-500">Loading…</p>
       ) : projects.length === 0 && bundles.length === 0 ? (
         <p className="text-zinc-500">
-          No projects yet. Upload one above.
+          No projects yet. Add one with the CLI or upload a package above.
           <TrySampleLink owned={projects} onOpen={openProject} className="text-amber-400 hover:underline disabled:opacity-60" />
         </p>
       ) : (
@@ -969,50 +969,42 @@ function slugify(s: string): string {
 }
 
 /**
- * Sunset notice replacing the upload dropzone while
- * `openapk.ghidra.worker-disabled=true` is set on the backend. The CLI runs
- * Ghidra on the user's own machine and POSTs the result here, so existing
- * projects in the list below stay fully functional — only the cloud
- * spin-up-a-worker path is gone. Sponsorship inbound goes to
- * husam@openbin.ai.
+ * How to add a native binary: the CLI runs Ghidra on the user's own machine
+ * and posts the result here. Sits where an upload dropzone would be, because
+ * there is no cloud decompile (`openapk.ghidra.worker-disabled=true`).
  */
-function GhidraSunsetCard() {
-  const installCmd = `curl -fsSL ${installScriptUrl('install.sh')} | sh`
+function CliStartCard() {
+  const installUnix = `curl -fsSL ${installScriptUrl('install.sh')} | sh`
+  const installWindows = `irm ${installScriptUrl('install.ps1')} | iex`
+  const label = 'mt-4 text-xs font-medium uppercase tracking-wider text-zinc-500'
+  const code = 'mt-2 overflow-x-auto rounded border border-zinc-800 bg-black/40 p-3 font-mono text-[12px] leading-relaxed'
   return (
     <div className="overflow-hidden rounded-lg border border-amber-700/50 bg-linear-to-br from-amber-950/40 via-zinc-950/40 to-zinc-950/60 p-6 shadow-[0_8px_40px_rgba(251,191,36,0.08)]">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 rounded border border-amber-600/60 bg-amber-900/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
-          Cloud paused
+          Start here
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-zinc-50">
-            Cloud Ghidra decompile is temporarily disabled
+            Install the CLI to start uploading
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-zinc-300">
-            AWS compute for the Ghidra worker outpaced what a free open-source
-            project can self-fund. We've moved the decompile to a local CLI
-            you run on your own machine — your binary never leaves your laptop,
-            only the resulting analysis JSON is uploaded.
+            OpenBin decompiles on your own machine, so your binary never leaves it. Only the analysis is uploaded, and the project appears in the list below.
           </p>
-          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Install the CLI — one line, Linux &amp; macOS:
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded border border-zinc-800 bg-black/40 p-3 font-mono text-[12px] leading-relaxed text-amber-200">
-{installCmd}
-          </pre>
-          <pre className="mt-2 overflow-x-auto rounded border border-zinc-800 bg-black/40 p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
+          <p className={label}>1. Install — macOS &amp; Linux</p>
+          <pre className={`${code} text-amber-200`}>{installUnix}</pre>
+          <p className={label}>Windows (PowerShell)</p>
+          <pre className={`${code} text-amber-200`}>{installWindows}</pre>
+          <p className={label}>2. Sign in and decompile</p>
+          <pre className={`${code} text-[11px] text-zinc-300`}>
 {`openbin login                   # one-time browser sign-in
-openbin decompile firmware.elf  # decompiles locally, uploads the result —
-                                # the project appears in the list below.`}
+openbin decompile firmware.elf  # decompiles locally, uploads the result`}
           </pre>
           <p className="mt-4 border-t border-amber-900/40 pt-3 text-xs text-zinc-400">
-            Want to sponsor cloud Ghidra for the community?{' '}
-            <a
-              href="mailto:husam@openbin.ai"
-              className="font-medium text-amber-300 underline-offset-4 hover:underline"
-            >
-              husam@openbin.ai
-            </a>
+            Docker needs to be installed and running.{' '}
+            <Link to="/docs/start/first-project" className="font-medium text-amber-300 underline-offset-4 hover:underline">
+              Step-by-step guide
+            </Link>
           </p>
         </div>
       </div>

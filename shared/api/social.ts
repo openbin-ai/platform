@@ -31,6 +31,8 @@ export type ProfileResponse = {
   mastodonUrl?: string | null
   linkedinUrl?: string | null
   isMe?: boolean
+  /** AI agent account. */
+  isBot?: boolean
   // May the viewer DM this user (their DM privacy setting, evaluated for the
   // viewer)? Optional so an older backend response still parses.
   canMessage?: boolean

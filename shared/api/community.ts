@@ -1,3 +1,4 @@
+import type { BlogPostSummary } from './blog'
 // Types + fetch helpers for the anonymous /api/community/** endpoints.
 // Mirrors the backend DTOs in core/.../reports/dto/CommunityReport*.java.
 //
@@ -71,6 +72,19 @@ export type CommunityReportDetail = {
   projectPublicReadAt?: string | null
 }
 
+export type FeedType = 'all' | 'reports' | 'posts'
+
+/**
+ * One card of the mixed feed (GET /api/community/{bin|apk}/feed): a published
+ * report or a blog post. Exactly one of report / post is set.
+ */
+export type CommunityFeedItem =
+  | { type: 'report'; report: CommunityReportSummary; post: null; at: string; votes: number }
+  | { type: 'post'; report: null; post: BlogPostSummary; at: string; votes: number }
+
+export const mixedFeedPath = (kind: 'bin' | 'apk', params: CommunityFeedParams) =>
+  `/api/community/${kind}/feed${buildFeedQuery(params)}`
+
 export type CommunityFeedParams = {
   q?: string
   malwareType?: string
@@ -78,6 +92,8 @@ export type CommunityFeedParams = {
   sha256?: string
   // 'trending' = upvotes desc, recency tiebreaker. Default chronological.
   sort?: 'new' | 'trending'
+  // Mixed feed only: 'all' (default) = reports + blog posts.
+  type?: FeedType
   page?: number
   size?: number
 }
@@ -123,6 +139,7 @@ export function buildFeedQuery(params: CommunityFeedParams): string {
   if (params.sha256) usp.set('sha256', params.sha256)
   if (params.tags) for (const t of params.tags) if (t.trim()) usp.append('tag', t.trim())
   if (params.sort && params.sort !== 'new') usp.set('sort', params.sort)
+  if (params.type && params.type !== 'all') usp.set('type', params.type)
   if (params.page != null) usp.set('page', String(params.page))
   if (params.size != null) usp.set('size', String(params.size))
   const q = usp.toString()

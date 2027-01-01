@@ -1,8 +1,18 @@
 @import "tailwindcss";
 @import "../../shared/theme/light.css";
+@import "../../shared/theme/prose.css";
+@import "../../shared/theme/workbench.css";
+
+/* OpenBin brand accent for links inside rendered markdown (shared/theme/prose.css). */
+.prose { --prose-link: var(--color-amber-300); }
 /* shared/ sits outside this package, so Tailwind's automatic source
    detection does not see its class names. Scan it explicitly. */
 @source "../../shared";
+/* Optional deployment-local sources (see src/localExtensions.ts). These
+   folders are not in the repository; source detection skips files git
+   ignores, so they are named explicitly. Absent folders match nothing. */
+@source "./local";
+@source "../../shared/private";
 
 html, body, #root {
   height: 100%;
@@ -24,6 +34,18 @@ body {
 
 .shiki-host .shiki code {
   display: block;
+  white-space: pre;
+}
+
+/* Code inside call-graph nodes. The node is sized from its text before
+   layout (11px monospace, 16px lines), so these numbers are load-bearing:
+   change them and CallGraph.tsx's CODE_* constants together. */
+.shiki-host.graph-code .shiki,
+.graph-code-plain {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 16px;
   white-space: pre;
 }
 

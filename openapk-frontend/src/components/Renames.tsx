@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useApi } from '../api/client'
+import { FILE_TAG } from '@shared/api/sourceRenames'
 import { useCanEdit } from '@shared/components/ProjectRoleContext'
 
 type RenameStatus = 'SUGGESTED' | 'APPLIED'
@@ -17,7 +18,7 @@ export type Rename = {
 }
 
 /**
- * Right-panel tab content for managing AI-suggested identifier renames.
+ * Right-panel tab content for reviewing identifier renames, typed or AI-suggested.
  *
  * - SUGGESTED rows have a checkbox + "Apply selected" so the user reviews before
  *   anything mutates the served file content.
@@ -48,7 +49,7 @@ export function Renames({
       setItems(list)
       // Drop selections that no longer exist
       setSelected(prev => {
-        const stillThere = new Set(list.map(r => r.original))
+        const stillThere = new Set(list.map(r => r.id))
         const next = new Set<string>()
         for (const o of prev) if (stillThere.has(o)) next.add(o)
         return next
@@ -67,7 +68,7 @@ export function Renames({
     try {
       await api(`/api/projects/${projectId}/renames/apply`, {
         method: 'POST',
-        body: JSON.stringify({ originals: Array.from(selected) }),
+        body: JSON.stringify({ ids: Array.from(selected) }),
       })
       setSelected(new Set())
       await reload()
@@ -79,13 +80,13 @@ export function Renames({
     }
   }
 
-  async function unapply(original: string) {
-    if (!window.confirm(`Remove the rename for "${original}"? Source files will revert to the original name.`)) return
+  async function unapply(r: Rename) {
+    if (!window.confirm(`Remove the rename "${r.original}" → "${r.suggested}"?`)) return
     setBusy(true)
     setError(null)
     try {
       await api(
-        `/api/projects/${projectId}/renames?original=${encodeURIComponent(original)}`,
+        `/api/projects/${projectId}/renames/${r.id}`,
         { method: 'DELETE' },
       )
       await reload()
@@ -106,7 +107,7 @@ export function Renames({
   if (items.length === 0) {
     return (
       <div className="p-4 text-xs text-zinc-500">
-        No renames yet. Open a decompiled file and hit <strong>Suggest renames</strong> in the code viewer header.
+        No renames yet. In a decompiled file, double-click a name to rename it, or use <strong>Suggest names</strong> above the code.
       </div>
     )
   }
@@ -116,40 +117,40 @@ export function Renames({
       {suggested.length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+            <h3 className="text-[11px] font-semibold text-zinc-100">
               Suggested ({suggested.length})
             </h3>
             <div className="flex gap-1">
               <button
-                onClick={() => setSelected(new Set(suggested.map(s => s.original)))}
-                className="text-[10px] text-zinc-400 hover:text-zinc-200"
+                onClick={() => setSelected(new Set(suggested.map(s => s.id)))}
+                className="text-[11px] text-zinc-400 hover:text-zinc-200"
               >
                 Select all
               </button>
-              <span className="text-[10px] text-zinc-600">·</span>
+              <span className="text-[11px] text-zinc-600">·</span>
               <button
                 onClick={() => setSelected(new Set())}
                 disabled={selected.size === 0}
-                className="text-[10px] text-zinc-400 hover:text-zinc-200 disabled:opacity-30"
+                className="text-[11px] text-zinc-400 hover:text-zinc-200 disabled:opacity-30"
               >
                 Clear
               </button>
             </div>
           </div>
-          <ul className="space-y-2">
+          <ul>
             {suggested.map(r => (
               <li
                 key={r.id}
-                className="rounded border border-zinc-800 bg-zinc-950/60 p-2"
+                className="border-t border-zinc-800 py-2"
               >
                 <label className="flex items-start gap-2">
                   <input
                     type="checkbox"
-                    checked={selected.has(r.original)}
+                    checked={selected.has(r.id)}
                     onChange={e => setSelected(prev => {
                       const next = new Set(prev)
-                      if (e.target.checked) next.add(r.original)
-                      else next.delete(r.original)
+                      if (e.target.checked) next.add(r.id)
+                      else next.delete(r.id)
                       return next
                     })}
                     className="mt-0.5"
@@ -161,9 +162,12 @@ export function Renames({
                       <span className="font-mono text-purple-300">{r.suggested}</span>
                       <ScopePill scope={r.scope} />
                       <ConfPill confidence={r.confidence} />
+                      {r.sourcePath && (
+                        <span className="truncate text-[11px] text-zinc-400" title={r.sourcePath}>{r.sourcePath.split('/').pop()}</span>
+                      )}
                     </div>
                     {r.rationale && (
-                      <p className="mt-1 text-[11px] text-zinc-400">{r.rationale}</p>
+                      <p className="mt-1 text-[12px] text-zinc-400">{r.rationale}</p>
                     )}
                   </div>
                 </label>
@@ -175,12 +179,12 @@ export function Renames({
               onClick={applySelected}
               disabled={!callerCanEdit || busy || selected.size === 0}
               title={!callerCanEdit ? 'Viewer access — applying renames is owner/editor-only.' : undefined}
-              className="rounded bg-purple-600 px-3 py-1 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+              className="rounded-sm bg-purple-600 px-3 py-1 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50"
             >
               {busy ? 'Applying…' : `Apply selected (${selected.size})`}
             </button>
-            <span className="text-[10px] text-zinc-600">
-              Applies project-wide. You can unapply later.
+            <span className="text-[11px] text-zinc-600">
+              Names of up to 3 letters change only in their own file; longer ones change everywhere.
             </span>
           </div>
         </section>
@@ -188,26 +192,28 @@ export function Renames({
 
       {applied.length > 0 && (
         <section>
-          <h3 className="mb-2 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+          <h3 className="mb-2 text-[11px] font-semibold text-zinc-100">
             Active ({applied.length})
           </h3>
           <ul className="space-y-1">
             {applied.map(r => (
               <li
                 key={r.id}
-                className="flex items-center gap-2 rounded border border-emerald-900/40 bg-emerald-950/20 px-2 py-1.5 text-xs"
+                className="flex items-center gap-2 rounded-sm border border-emerald-900/40 bg-emerald-950/20 px-2 py-1.5 text-xs"
               >
                 <span className="min-w-0 flex-1 truncate font-mono">
                   <span className="text-zinc-500 line-through">{r.original}</span>
                   <span className="mx-1 text-zinc-600">→</span>
                   <span className="text-emerald-200">{r.suggested}</span>
                 </span>
-                <ScopePill scope={r.scope} />
+                <span className="max-w-[40%] shrink-0 truncate text-[11px] text-zinc-400" title={fileOf(r) ?? undefined}>
+                  {fileOf(r)?.split('/').pop() ?? 'every file'}
+                </span>
                 {callerCanEdit && (
                   <button
-                    onClick={() => unapply(r.original)}
+                    onClick={() => unapply(r)}
                     disabled={busy}
-                    className="rounded text-[11px] text-zinc-400 hover:text-red-300 disabled:opacity-30"
+                    className="rounded-sm text-[12px] text-zinc-400 hover:text-red-300 disabled:opacity-30"
                     title="Unapply"
                   >
                     ✕
@@ -222,6 +228,11 @@ export function Renames({
   )
 }
 
+/** The one file an active rename applies in, or null for every file. */
+function fileOf(r: Rename): string | null {
+  return r.sourcePath?.startsWith(FILE_TAG) ? r.sourcePath.slice(FILE_TAG.length) : null
+}
+
 function ScopePill({ scope }: { scope: string }) {
   const styles: Record<string, string> = {
     class:  'bg-purple-950/60 text-purple-300',
@@ -229,7 +240,7 @@ function ScopePill({ scope }: { scope: string }) {
     field:  'bg-amber-950/60 text-amber-300',
   }
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide ${styles[scope] ?? 'bg-zinc-800 text-zinc-300'}`}>
+    <span className={`rounded-sm px-1.5 py-0.5 text-[11px] ${styles[scope] ?? 'bg-zinc-800 text-zinc-300'}`}>
       {scope}
     </span>
   )
@@ -239,5 +250,5 @@ function ConfPill({ confidence }: { confidence: string }) {
   const styles = confidence === 'high'
     ? 'bg-emerald-950/60 text-emerald-300'
     : 'bg-zinc-800 text-zinc-300'
-  return <span className={`rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide ${styles}`}>{confidence}</span>
+  return <span className={`rounded-sm px-1.5 py-0.5 text-[11px] ${styles}`}>{confidence}</span>
 }

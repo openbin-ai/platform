@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from 'react-oidc-context'
 import { oidcConfig } from './auth/oidcConfig'
 import { RequireAuth } from './auth/RequireAuth'
@@ -15,6 +15,7 @@ import { Report } from './pages/Report'
 import { ReportPrint } from './pages/ReportPrint'
 import { ReportTemplates } from './pages/ReportTemplates'
 import { Usage } from './pages/Usage'
+import { settingsExtensions } from './localExtensions'
 import { Community } from './pages/Community'
 import { CommunityReport } from './pages/CommunityReport'
 import { PublicProject } from './pages/PublicProject'
@@ -30,6 +31,8 @@ import { Blog } from '@shared/blog/Blog'
 import { BlogEditor } from '@shared/blog/BlogEditor'
 import { BlogPostPage } from '@shared/blog/BlogPostPage'
 import { BlogProvider, type BlogHost } from '@shared/blog/BlogContext'
+import { RouteMeta } from '@shared/seo/usePageMeta'
+import { NotFoundPage } from '@shared/components/NotFoundPage'
 import { Markdown } from './components/Markdown'
 
 // One blog, both apps: same posts, same API. See shared/blog/.
@@ -45,6 +48,7 @@ export default function App() {
       <StaleSessionRecovery />
       <BrowserRouter>
         <BlogProvider value={BLOG_HOST}>
+        <RouteMeta app="openapk" useLocation={useLocation} />
         <Routes>
           {/* Public marketing landing — no auth required. */}
           <Route path="/" element={<Landing />} />
@@ -68,6 +72,7 @@ export default function App() {
             {/* Docs: anonymous-readable so prospective users can read them
                 before signing in. Content is shared with OpenBin. */}
             <Route path="/docs/*" element={<Docs />} />
+            <Route path="*" element={<NotFoundPage Link={Link} />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPostPage />} />
           </Route>
@@ -104,8 +109,10 @@ export default function App() {
               <Route path="api-keys" element={<ApiKeys />} />
               <Route path="report-templates" element={<ReportTemplates />} />
               <Route path="usage" element={<Usage />} />
+              {settingsExtensions.map((x) => (
+                <Route key={x.path} path={x.path} element={x.element} />
+              ))}
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
         </BlogProvider>

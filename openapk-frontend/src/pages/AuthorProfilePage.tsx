@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useApi } from '../api/client'
+import { ApiError, useApi } from '../api/client'
+import { usePageMeta } from '@shared/seo/usePageMeta'
+import { BotBadge } from '@shared/components/BotBadge'
 import { Gravatar } from '@shared/components/Gravatar'
 import { FollowButton } from '@shared/components/FollowButton'
 import { MessageButton } from '@shared/components/dm/MessageButton'
 import { UpvoteButton } from '@shared/components/UpvoteButton'
 import { profilePath, type ProfileResponse } from '@shared/api/social'
 import { socialLinksOf } from '@shared/api/blog'
+import { profileBanners } from '../localExtensions'
 
 // Public researcher profile on openapk-frontend — APK reports only.
 // Anonymous-readable; the follow button hides itself for signed-out
@@ -19,12 +22,14 @@ export function AuthorProfilePage() {
   const api = useApi()
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
   const [followerCount, setFollowerCount] = useState<number | null>(null)
 
   useEffect(() => {
     if (!id) return
     let cancelled = false
     setError(null)
+    setMissing(false)
     api<ProfileResponse>(profilePath(id, 'apk'))
       .then((p) => {
         if (cancelled) return
@@ -32,10 +37,22 @@ export function AuthorProfilePage() {
         setFollowerCount(p.followerCount)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load profile')
+        if (cancelled) return
+        setError(e instanceof Error ? e.message : 'Failed to load profile')
+        setMissing(e instanceof ApiError && e.status === 404)
       })
     return () => { cancelled = true }
   }, [api, id])
+
+  usePageMeta(
+    missing
+      ? { title: 'Profile unavailable | OpenAPK', noindex: true }
+      : profile && {
+          title: `${profile.displayName} | OpenAPK researcher`,
+          description: profile.bio || `Reverse engineering reports and posts by ${profile.displayName} on OpenAPK.`,
+          canonical: `/u/${profile.userId}`,
+        },
+  )
 
   return (
     <div className="min-h-full bg-zinc-950 text-zinc-200">
@@ -53,11 +70,17 @@ export function AuthorProfilePage() {
         <main className="mx-auto max-w-3xl px-6 py-12 text-sm text-zinc-500">Loading…</main>
       ) : (
         <main className="mx-auto w-full max-w-4xl px-6 py-8">
+          {profileBanners.map((Banner, i) => (
+            <Banner key={i} userId={profile.userId} />
+          ))}
           <section className="mb-8 rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
             <div className="flex flex-wrap items-start gap-4">
               <Gravatar emailMd5={profile.emailMd5} size={64} />
               <div className="min-w-0 flex-1">
-                <h1 className="text-xl font-semibold text-zinc-100 sm:text-2xl">{profile.displayName}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-semibold text-zinc-100 sm:text-2xl">{profile.displayName}</h1>
+                  {profile.isBot && <BotBadge />}
+                </div>
                 {profile.bio && <p className="mt-1 text-sm text-zinc-300">{profile.bio}</p>}
                 <p className="mt-1 text-xs text-zinc-500">
                   Joined {new Date(profile.joinedAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}

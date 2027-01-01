@@ -398,7 +398,8 @@ public class SocialService {
                 reports,
                 collaborativeReports,
                 blog.byAuthor(u.getId(), viewerOrNull),
-                ctf.statsFor(u.getId())
+                ctf.statsFor(u.getId()),
+                u.isBot()
         );
     }
 

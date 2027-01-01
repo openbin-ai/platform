@@ -67,7 +67,7 @@ export function ReportPrint() {
             onClick={() => window.print()}
             className="rounded bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-zinc-800"
           >
-            🖨 Print / Save as PDF
+            Print / Save as PDF
           </button>
         </div>
       </div>

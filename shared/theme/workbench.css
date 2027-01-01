@@ -1,0 +1,16 @@
+/* Controls in the project workspace bars, shared by both apps. */
+.wb-icon, .wb-button, .wb-select {
+  flex-shrink: 0;
+  height: 28px;
+  border-radius: 2px;
+  color: var(--color-zinc-300);
+}
+.wb-icon { display: inline-flex; width: 28px; align-items: center; justify-content: center; color: var(--color-zinc-400); }
+.wb-button { display: inline-flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: 500; }
+.wb-select { field-sizing: content; padding: 0 4px; font-size: 12px; background: transparent; }
+.wb-select option { background: var(--color-zinc-900); }
+.wb-icon:hover, .wb-button:hover:not(:disabled), .wb-select:hover:not(:disabled) {
+  background: var(--color-zinc-800);
+  color: var(--color-zinc-50);
+}
+.wb-button:disabled, .wb-select:disabled { opacity: 0.5; }

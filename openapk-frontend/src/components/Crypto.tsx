@@ -111,11 +111,11 @@ export function Crypto({
   return (
     <div className="space-y-2 p-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+        <h3 className="text-[11px] font-semibold text-zinc-100">
           {empty ? 'Crypto hits' : `Crypto hits (${hits.length})`}
         </h3>
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1 text-[10px] text-zinc-400" title="Include hits from androidx, kotlin, com.google.*, okhttp, etc.">
+          <label className="flex items-center gap-1 text-[11px] text-zinc-400" title="Include hits from androidx, kotlin, com.google.*, okhttp, etc.">
             <input
               type="checkbox"
               checked={includeSdks}
@@ -128,57 +128,57 @@ export function Crypto({
             onClick={() => void rescan()}
             disabled={!callerCanEdit || rescanning}
             title={!callerCanEdit ? 'Viewer access — rescan is owner/editor-only.' : 'Re-run the static signature scan with the latest patterns'}
-            className="text-[10px] text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
+            className="text-[11px] text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
           >
-            {rescanning ? 'Rescanning…' : '↻ Rescan'}
+            {rescanning ? 'Rescanning…' : 'Rescan'}
           </button>
         </div>
       </div>
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-2 py-1 text-[11px] text-red-300">{error}</div>
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-2 py-1 text-[12px] text-red-300">{error}</div>
       )}
       {empty && (
         <p className="pt-2 text-xs text-zinc-500">
           No hits yet. If you just patched detection, click <strong>Rescan</strong>. Otherwise run an analysis first so the digest is cached.
         </p>
       )}
-      <ul className="space-y-2">
+      <ul>
         {hits.map(h => {
           const k = key(h)
           const script = scripts[k]
           return (
-            <li key={k} className="rounded border border-zinc-800 bg-zinc-950/60 p-2">
+            <li key={k} className="border-t border-zinc-800 py-2">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <button
                     onClick={() => onOpenFile(h.file, h.line)}
-                    className="block w-full truncate text-left font-mono text-[11px] text-purple-300 hover:underline"
+                    className="block w-full truncate text-left font-mono text-[12px] text-purple-300 hover:underline"
                     title={`${h.file}:${h.line}`}
                   >
                     {h.file}<span className="text-zinc-500">:{h.line}</span>
                   </button>
-                  <pre className="mt-1 overflow-hidden whitespace-pre-wrap wrap-break-word text-[11px] text-zinc-300">
+                  <pre className="mt-1 overflow-hidden whitespace-pre-wrap wrap-break-word text-[12px] text-zinc-300">
                     {h.snippet}
                   </pre>
                 </div>
                 <button
                   onClick={() => void generate(h)}
                   disabled={!callerCanEdit || busyKey === k || !credentialId}
-                  className="shrink-0 rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  className="shrink-0 rounded-sm border border-zinc-700 px-2 py-1 text-[12px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
                   title={
                     !callerCanEdit ? 'Viewer access — decryptor generation is owner/editor-only.'
                     : !credentialId ? 'Pick a credential above'
                     : 'Generate a Python decryptor'
                   }
                 >
-                  {busyKey === k ? '…' : script ? '↻' : '✨ Generate'}
+                  {busyKey === k ? '…' : script ? 'Regenerate' : 'Write decryptor'}
                 </button>
               </div>
 
               {script && (
                 <div className="mt-2 space-y-2 border-t border-zinc-800 pt-2">
-                  <p className="text-[11px] text-zinc-300">{script.explanation}</p>
-                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
+                  <p className="text-[12px] text-zinc-300">{script.explanation}</p>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
                     <span>
                       class <span className="font-mono text-zinc-300">{script.className}</span>
                     </span>
@@ -199,8 +199,8 @@ export function Crypto({
                     )}
                   </div>
                   {script.ciphertexts.length > 0 && (
-                    <details className="rounded border border-zinc-800 bg-zinc-950/60">
-                      <summary className="flex cursor-pointer items-center gap-2 px-2 py-1 text-[10px] text-zinc-400">
+                    <details className="border-t border-zinc-800">
+                      <summary className="flex cursor-pointer items-center gap-2 px-2 py-1 text-[11px] text-zinc-400">
                         <span className="flex-1">Harvested ciphertexts (preview)</span>
                         {script.cyberchefRecipe && script.cyberchefRecipe.length > 0 && (
                           <a
@@ -208,14 +208,14 @@ export function Crypto({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={e => e.stopPropagation()}
-                            className="rounded border border-zinc-700 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800"
+                            className="rounded-sm border border-zinc-700 px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-800"
                             title="Open the first ciphertext in CyberChef with the AI-generated recipe pre-loaded"
                           >
                             ↗ CyberChef (first)
                           </a>
                         )}
                       </summary>
-                      <ul className="max-h-32 overflow-auto px-2 pb-2 font-mono text-[10px] text-zinc-300">
+                      <ul className="max-h-32 overflow-auto px-2 pb-2 font-mono text-[11px] text-zinc-300">
                         {script.ciphertexts.slice(0, 50).map(c => (
                           <li key={c} className="flex items-center gap-1 truncate">
                             <span className="min-w-0 flex-1 truncate" title={c}>{c}</span>
@@ -224,7 +224,7 @@ export function Crypto({
                                 href={buildCyberChefUrl(script.cyberchefRecipe, c)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="shrink-0 text-[10px] text-purple-300 hover:text-purple-200"
+                                className="shrink-0 text-[11px] text-purple-300 hover:text-purple-200"
                                 title="Open in CyberChef"
                               >
                                 ↗
@@ -239,17 +239,17 @@ export function Crypto({
                     </details>
                   )}
                   <div className="relative">
-                    <pre className="max-h-64 overflow-auto rounded border border-zinc-800 bg-zinc-950 p-2 font-mono text-[11px] leading-5 text-zinc-100">
+                    <pre className="max-h-64 overflow-auto border-t border-zinc-800 py-2 font-mono text-[12px] leading-5 text-zinc-100">
                       {script.script}
                     </pre>
                     <button
                       onClick={() => void copy(script.script)}
-                      className="absolute right-1 top-1 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800"
+                      className="absolute right-1 top-1 rounded-sm border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-800"
                     >
                       Copy
                     </button>
                   </div>
-                  <p className="text-[10px] text-zinc-600">
+                  <p className="text-[11px] text-zinc-600">
                     {script.model} · in {script.inputTokens.toLocaleString()} · out {script.outputTokens.toLocaleString()}
                   </p>
                 </div>

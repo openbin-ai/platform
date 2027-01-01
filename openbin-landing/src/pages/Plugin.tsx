@@ -11,11 +11,12 @@ export default function Plugin() {
   const [attempt, setAttempt] = useState(0)
   const result = usePublicApi<PluginDetail>(`/api/public/plugins/${encodeURIComponent(id)}`, attempt)
   const name = result.state === 'ok' ? result.data.name : id
-  usePageMeta(
-    `${name}: a plugin for BINNY | OpenBin`,
-    result.state === 'ok' ? result.data.description : `${id}, a plugin for BINNY, the open source reverse-engineering agent.`,
-    `/plugins/${id}`,
-  )
+  usePageMeta({
+    title: `${name}: a plugin for BINNY | OpenBin`,
+    description: result.state === 'ok' ? result.data.description : `${id}, a plugin for BINNY, the open source reverse-engineering agent.`,
+    path: `/plugins/${id}`,
+    noindex: result.state === 'missing' || result.state === 'gone',
+  })
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-24 pt-10">

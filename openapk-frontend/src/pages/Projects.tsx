@@ -156,11 +156,10 @@ export function Projects() {
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
       <div>
         <h1 className="text-2xl font-semibold text-zinc-100">Projects</h1>
-        <p className="mt-1 text-zinc-400">Decompile APKs with the desktop CLI — web uploads are paused.</p>
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-4 py-2 text-sm text-red-300">
           {error}
         </div>
       )}
@@ -213,23 +212,21 @@ function ProjectsTab({
   onDelete: (id: string, name: string) => void
   onPatch: (id: string, body: Partial<{ name: string; workflowStatus: WorkflowStatus }>) => void
 }) {
-  // Web APK uploads are paused (cloud JADX sunset) — the dropzone is
+  // APKs are added through the CLI (no cloud JADX), so the dropzone is
   // replaced by the CLI card below. The upload state/handlers still flow in
-  // from the parent so the dropzone can be restored in one revert when
-  // sponsorship lands; void-reference them to keep TS's unused-locals
-  // check happy without re-threading the prop list.
+  // from the parent so a dropzone can be restored in one revert;
+  // void-reference them to keep TS's unused-locals check happy without
+  // re-threading the prop list.
   void [upload, dragActive, setDragActive, fileInputRef, onFiles]
 
   return (
     <div className="space-y-6">
-      <JadxSunsetCard />
+      {!loading && <AddApk first={projects.length === 0} />}
 
       {loading ? (
         <p className="text-zinc-500">Loading…</p>
-      ) : projects.length === 0 ? (
-        <p className="text-zinc-500">No projects yet. Upload one above.</p>
-      ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40">
+      ) : projects.length === 0 ? null : (
+        <ul className="divide-y divide-zinc-800 border-y border-zinc-800">
           {projects.map(p => (
             <ProjectRow key={p.id} project={p} onDelete={onDelete} onPatch={onPatch} />
           ))}
@@ -241,57 +238,54 @@ function ProjectsTab({
 }
 
 /**
- * Sunset notice replacing the APK upload dropzone while
- * `openapk.jadx.worker-disabled=true` is set on the backend. The desktop CLI
- * runs the same jadx-worker container on the user's machine and uploads the
- * decompiled tree, so every analysis feature on existing and CLI-created
- * projects keeps working — only the cloud spin-up-a-worker path is paused.
- * Sponsorship inbound goes to husam@openbin.ai.
+ * How to add an APK: the CLI runs JADX on the user's own machine and uploads
+ * the decompiled result; there is no cloud decompile
+ * (`openapk.jadx.worker-disabled=true`). Full steps lead the page until the
+ * first project exists, then fold away behind one line.
  */
-function JadxSunsetCard() {
-  const installCmd = `curl -fsSL ${installScriptUrl('install.sh')} | sh`
+function AddApk({ first }: { first: boolean }) {
+  const code = 'mt-1.5 overflow-x-auto bg-zinc-900 px-3 py-2 font-mono text-[13px] text-zinc-100'
+  const steps = (
+    <ol className="space-y-5 text-sm text-zinc-300">
+      <li>
+        <p className="font-medium text-zinc-100">Install the CLI</p>
+        <p className="mt-2 text-zinc-400">macOS and Linux</p>
+        <pre className={code}>curl -fsSL {installScriptUrl('install.sh')} | sh</pre>
+        <p className="mt-2 text-zinc-400">Windows PowerShell</p>
+        <pre className={code}>irm {installScriptUrl('install.ps1')} | iex</pre>
+      </li>
+      <li>
+        <p className="font-medium text-zinc-100">Sign in, once</p>
+        <pre className={code}>openbin login</pre>
+      </li>
+      <li>
+        <p className="font-medium text-zinc-100">Decompile an APK</p>
+        <pre className={code}>openbin apk app-release.apk</pre>
+        <p className="mt-2 text-zinc-400">
+          JADX runs on your machine in Docker, so Docker must be running.{' '}
+          <Link to="/docs/start/first-project" className="text-purple-300 underline">Step-by-step guide</Link>
+        </p>
+      </li>
+    </ol>
+  )
+  if (first) {
+    return (
+      <section className="max-w-2xl">
+        <h2 className="mb-4 text-lg font-semibold text-zinc-50">Add your first APK</h2>
+        {steps}
+      </section>
+    )
+  }
   return (
-    <div className="overflow-hidden rounded-lg border border-amber-700/50 bg-linear-to-br from-amber-950/40 via-zinc-950/40 to-zinc-950/60 p-6 shadow-[0_8px_40px_rgba(251,191,36,0.08)]">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 rounded border border-amber-600/60 bg-amber-900/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
-          Web uploads paused
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-zinc-50">
-            Web APK uploads are paused until we find a sponsor
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-zinc-300">
-            OpenAPK is a free open-source project, and the always-on cloud
-            decompiler became our single biggest AWS cost — we simply can't
-            afford it. Decompiling now happens through the desktop CLI on your
-            own machine with the exact same JADX engine, and the result is
-            uploaded here. Existing projects and every analysis feature keep
-            working unchanged.
-          </p>
-          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Install the CLI — one line, Linux &amp; macOS:
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded border border-zinc-800 bg-black/40 p-3 font-mono text-[12px] leading-relaxed text-amber-200">
-{installCmd}
-          </pre>
-          <pre className="mt-2 overflow-x-auto rounded border border-zinc-800 bg-black/40 p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
-{`openbin login                 # one-time browser sign-in
-openbin apk app-release.apk   # decompiles locally, uploads the result —
-                              # the project appears in the list below.`}
-          </pre>
-          <p className="mt-4 border-t border-amber-900/40 pt-3 text-xs text-zinc-400">
-            Want to sponsor cloud decompile for the community and bring web
-            uploads back?{' '}
-            <a
-              href="mailto:husam@openbin.ai"
-              className="font-medium text-amber-300 underline-offset-4 hover:underline"
-            >
-              husam@openbin.ai
-            </a>
-          </p>
-        </div>
-      </div>
-    </div>
+    <details className="group text-sm">
+      <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-zinc-400">
+        <span>Add another APK with</span>
+        <code className="bg-zinc-900 px-2 py-1 font-mono text-[13px] text-zinc-100">openbin apk app-release.apk</code>
+        <span className="text-purple-300 group-open:hidden">Setup steps</span>
+        <span className="hidden text-purple-300 group-open:inline">Hide steps</span>
+      </summary>
+      <div className="mt-5 max-w-2xl">{steps}</div>
+    </details>
   )
 }
 
@@ -319,7 +313,7 @@ function ProjectRow({
   const callerIsOwner = isOwner(project.role)
 
   return (
-    <li className="flex items-center gap-4 p-4">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {editing ? (
@@ -332,7 +326,7 @@ function ProjectRow({
                 if (e.key === 'Enter') saveName()
                 else if (e.key === 'Escape') { setDraftName(project.name); setEditing(false) }
               }}
-              className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-zinc-100"
+              className="min-w-0 flex-1 rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-zinc-100"
             />
           ) : (
             <Link
@@ -352,7 +346,6 @@ function ProjectRow({
               ✎
             </button>
           )}
-          <WorkflowPill status={project.workflowStatus} />
           <DecompilePill status={project.status} />
         </div>
         <div className="mt-1 text-xs text-zinc-500">
@@ -382,7 +375,7 @@ function ProjectRow({
           : lockedAtPublished ? 'Unpublish the report first'
           : 'Set workflow status'
         }
-        className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100 disabled:opacity-50"
+        className="rounded-sm border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100 disabled:opacity-50"
       >
         {lockedAtPublished && <option value="PUBLISHED">Published (locked)</option>}
         {!lockedAtPublished && statusChoices.map(s => (
@@ -392,14 +385,14 @@ function ProjectRow({
 
       {callerIsOwner ? (
         <button
-          className="rounded border border-red-900/60 px-3 py-1 text-sm text-red-300 hover:bg-red-950/40"
+          className="rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-red-950 hover:text-red-300"
           onClick={() => onDelete(project.id, project.name)}
         >
           Delete
         </button>
       ) : (
         <span
-          className="rounded border border-zinc-800 px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-500"
+          className="rounded-sm border border-zinc-800 px-2 py-0.5 font-mono text-[10px] text-zinc-500"
           title={project.role === 'EDITOR' ? 'Shared with you as editor' : 'Shared with you as viewer'}
         >
           {project.role?.toLowerCase() ?? 'shared'}
@@ -501,12 +494,12 @@ function ReportsTab({
   }
 
   return (
-    <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40">
+    <ul className="divide-y divide-zinc-800 border-y border-zinc-800">
       {projects.map(p => {
         const r = reports[p.id]
         const published = r && typeof r !== 'string' && r.publishedAt
         return (
-          <li key={p.id} className="flex items-center gap-4 p-4">
+          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Link to={`/projects/${p.id}/report`} target="_blank" rel="noopener noreferrer"
@@ -525,7 +518,7 @@ function ReportsTab({
             <button
               onClick={() => download(p.id, p.name)}
               disabled={!r || r === 'loading'}
-              className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+              className="rounded-sm border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
             >
               Download .md
             </button>
@@ -533,18 +526,18 @@ function ReportsTab({
               href={`/projects/${p.id}/report/print`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 ${
+              className={`rounded-sm border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 ${
                 !r || r === 'loading' ? 'pointer-events-none opacity-40' : ''
               }`}
               title="Open print view in a new tab — Save as PDF from the browser print dialog"
             >
-              🖨 PDF
+              PDF
             </a>
             {published ? (
               <button
                 onClick={() => unpublish(p.id)}
                 disabled={busyId === p.id}
-                className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                className="rounded-sm border border-zinc-700 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
               >
                 {busyId === p.id ? 'Unpublishing…' : 'Unpublish'}
               </button>
@@ -552,7 +545,7 @@ function ReportsTab({
               <button
                 onClick={() => publish(p.id)}
                 disabled={busyId === p.id || !r || r === 'loading' || r === 'missing'}
-                className="rounded bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-600 disabled:opacity-40"
+                className="rounded-sm bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-600 disabled:opacity-40"
               >
                 {busyId === p.id ? 'Publishing…' : 'Publish'}
               </button>
@@ -585,7 +578,7 @@ function TabBtn({ active, onClick, children }: {
 
 function WorkflowPill({ status }: { status: WorkflowStatus }) {
   return (
-    <span className={`rounded px-2 py-0.5 text-[10px] uppercase tracking-wide ${WORKFLOW_PILL[status]}`}>
+    <span className={`rounded-sm px-2 py-0.5 text-[10px] ${WORKFLOW_PILL[status]}`}>
       {WORKFLOW_LABEL[status]}
     </span>
   )
@@ -601,7 +594,7 @@ function DecompilePill({ status }: { status: DecompileStatus }) {
     FAILED: 'bg-red-950/60 text-red-300',
   }
   return (
-    <span className={`rounded px-2 py-0.5 text-[10px] uppercase tracking-wide ${styles[status]}`}>
+    <span className={`rounded-sm px-2 py-0.5 text-[10px] ${styles[status]}`}>
       {status === 'DECOMPILING' ? 'decompiling…' : status.toLowerCase()}
     </span>
   )
@@ -652,7 +645,7 @@ function DecompileProgress({ phase, startedAt }: { phase: string | null; started
 
   return (
     <div className="mt-2 space-y-1.5">
-      <div className="h-1 overflow-hidden rounded bg-zinc-800/80">
+      <div className="h-1 overflow-hidden rounded-sm bg-zinc-800/80">
         <div className="decompile-bar h-full w-1/3 bg-linear-to-r from-amber-500/40 via-amber-400 to-amber-500/40" />
       </div>
       <div className="flex items-center justify-between gap-3 text-[11px]">

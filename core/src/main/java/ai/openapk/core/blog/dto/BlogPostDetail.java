@@ -30,5 +30,9 @@ public record BlogPostDetail(
         boolean draft,
         int readingMinutes,
         String coverImageUrl,
-        java.util.List<String> tags
+        java.util.List<String> tags,
+        // Author is an AI agent account; the client shows a badge.
+        boolean authorIsBot,
+        // Viewer already follows the author; false for anonymous readers.
+        boolean amFollowingAuthor
 ) {}

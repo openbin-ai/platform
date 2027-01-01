@@ -56,15 +56,15 @@ export function Network({
   return (
     <div className="space-y-2 p-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+        <h3 className="text-[11px] font-semibold text-zinc-100">
           Network calls ({filtered.length}{filtered.length !== all.length && ` / ${all.length}`})
         </h3>
-        <div className="flex items-center gap-3 text-[10px] text-zinc-400">
+        <div className="flex items-center gap-3 text-[11px] text-zinc-400">
           {kinds.length > 1 && (
             <select
               value={kindFilter}
               onChange={e => setKindFilter(e.target.value)}
-              className="rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[10px] text-zinc-200"
+              className="rounded-sm border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[11px] text-zinc-200"
             >
               <option value="all">all kinds</option>
               {kinds.map(k => <option key={k} value={k}>{k}</option>)}
@@ -86,19 +86,19 @@ export function Network({
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-2 py-1 text-[11px] text-red-300">{error}</div>
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-2 py-1 text-[12px] text-red-300">{error}</div>
       )}
 
       {all.length === 0 && !loading && (
         <p className="pt-2 text-xs text-zinc-500">No HTTP call sites detected. If the app uses a less-common client, the scanner may have missed it.</p>
       )}
 
-      <ul className="space-y-2">
+      <ul>
         {grouped.map(group => (
-          <li key={group.file} className="rounded border border-zinc-800 bg-zinc-950/60 p-2">
+          <li key={group.file} className="border-t border-zinc-800 py-2">
             <button
               onClick={() => onOpenFile(group.file, group.hits[0].line)}
-              className="block w-full truncate text-left font-mono text-[11px] text-purple-300 hover:underline"
+              className="block w-full truncate text-left font-mono text-[12px] text-purple-300 hover:underline"
               title={group.file}
             >
               {group.file}
@@ -108,16 +108,16 @@ export function Network({
                 <li key={`${h.file}:${h.line}:${h.url}`}>
                   <button
                     onClick={() => onOpenFile(h.file, h.line)}
-                    className="block w-full rounded px-1 py-0.5 text-left hover:bg-zinc-800"
+                    className="block w-full rounded-sm px-1 py-0.5 text-left hover:bg-zinc-800"
                     title={`${h.file}:${h.line}`}
                   >
                     <div className="flex items-baseline gap-2 truncate">
                       <KindChip kind={h.kind} />
                       {h.httpMethod && <MethodChip method={h.httpMethod} />}
-                      <span className="truncate font-mono text-[11px] text-zinc-200">{h.url || <span className="text-zinc-500">(dynamic)</span>}</span>
-                      <span className="shrink-0 text-[10px] text-zinc-500">:{h.line}</span>
+                      <span className="truncate font-mono text-[12px] text-zinc-200">{h.url || <span className="text-zinc-500">(dynamic)</span>}</span>
+                      <span className="shrink-0 text-[11px] text-zinc-500">:{h.line}</span>
                     </div>
-                    <div className="truncate font-mono text-[10px] text-zinc-500">{h.snippet}</div>
+                    <div className="truncate font-mono text-[11px] text-zinc-500">{h.snippet}</div>
                   </button>
                 </li>
               ))}
@@ -136,11 +136,11 @@ function KindChip({ kind }: { kind: string }) {
     httpurlconnection: 'bg-amber-900/40 text-amber-300 border-amber-800',
   }
   const cls = colors[kind] ?? 'bg-zinc-800 text-zinc-300 border-zinc-700'
-  return <span className={`shrink-0 rounded border px-1 text-[9px] uppercase tracking-wide ${cls}`}>{kind}</span>
+  return <span className={`shrink-0 rounded-sm border px-1 text-[11px] ${cls}`}>{kind}</span>
 }
 
 function MethodChip({ method }: { method: string }) {
-  return <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-1 font-mono text-[9px] uppercase text-zinc-300">{method}</span>
+  return <span className="shrink-0 rounded-sm border border-zinc-700 bg-zinc-900 px-1 font-mono text-[11px] text-zinc-300">{method}</span>
 }
 
 function groupByFile(hits: NetworkHit[]): { file: string; hits: NetworkHit[] }[] {

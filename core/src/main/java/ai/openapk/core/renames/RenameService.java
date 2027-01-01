@@ -210,6 +210,9 @@ public class RenameService {
                 // Don't override an already-accepted rename.
                 continue;
             }
+            if (renameRepo.findScoped(projectId, s.original, ContentRenamer.FILE_TAG + req.filePath()).isPresent()) {
+                continue;
+            }
             ProjectRename row = existing != null ? existing : new ProjectRename();
             if (existing == null) {
                 row.setProject(project);
@@ -399,19 +402,65 @@ public class RenameService {
     @Transactional
     public List<RenameDto> apply(User user, UUID projectId, ApplyRenamesRequest req) {
         Project project = loadEditableProject(user, projectId);
-        List<RenameDto> applied = new ArrayList<>();
-        for (String original : req.originals()) {
-            // Since V39 one `original` can have a row per scope (uVar1 in
-            // several functions). The review panel sends bare names, so
-            // accept the whole set rather than an arbitrary one of them.
-            for (ProjectRename row : renameRepo.findAllByProjectIdAndOriginal(projectId, original)) {
-                row.setStatus(RenameStatus.APPLIED);
-                row.setAppliedBy(user);
-                applied.add(RenameDto.from(renameRepo.save(row)));
+        List<ProjectRename> rows = new ArrayList<>();
+        if (req.ids() != null) {
+            for (ProjectRename r : renameRepo.findAllById(req.ids())) {
+                if (r.getProject().getId().equals(projectId)) rows.add(r);
             }
+        }
+        // Since V39 one `original` can have a row per scope (uVar1 in several
+        // functions); a bare name means the whole set.
+        if (req.originals() != null) {
+            for (String original : req.originals()) {
+                rows.addAll(renameRepo.findAllByProjectIdAndOriginal(projectId, original));
+            }
+        }
+        List<RenameDto> applied = new ArrayList<>();
+        for (ProjectRename row : rows) {
+            if (project.getKind() == ProjectKind.APK) row = scopeShortName(projectId, row);
+            row.setStatus(RenameStatus.APPLIED);
+            row.setAppliedBy(user);
+            applied.add(RenameDto.from(renameRepo.save(row)));
         }
         if (!applied.isEmpty()) invalidateSymbolIndex(project);
         return applied;
+    }
+
+    /** Names this short are reused by R8/ProGuard for unrelated symbols. */
+    private static final int SHORT_NAME = 3;
+
+    /**
+     * An AI suggestion for {@code a} was made from one file, so accepting it
+     * must not rewrite every other {@code a} in the app. Longer names stay
+     * project-wide.
+     */
+    private ProjectRename scopeShortName(UUID projectId, ProjectRename row) {
+        String src = row.getSourcePath();
+        if (row.getStatus() == RenameStatus.APPLIED || row.getOriginal().length() > SHORT_NAME
+                || src == null || src.isBlank() || src.startsWith(ContentRenamer.FILE_TAG) || src.startsWith("function:")) {
+            return row;
+        }
+        String tag = ContentRenamer.FILE_TAG + src;
+        if (tag.length() > 500) return row;
+        ProjectRename existing = renameRepo.findScoped(projectId, row.getOriginal(), tag).orElse(null);
+        if (existing != null) {
+            existing.setSuggested(row.getSuggested());
+            renameRepo.delete(row);
+            return existing;
+        }
+        row.setSourcePath(tag);
+        return row;
+    }
+
+    /** Remove one rename, leaving the same name's renames in other files alone. */
+    @Transactional
+    public void remove(User user, UUID projectId, UUID renameId) {
+        Project project = loadEditableProject(user, projectId);
+        ProjectRename row = renameRepo.findById(renameId)
+                .filter(r -> r.getProject().getId().equals(projectId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "rename not found"));
+        renameRepo.delete(row);
+        invalidateSymbolIndex(project);
     }
 
     @Transactional
@@ -437,32 +486,10 @@ public class RenameService {
         projectRepo.save(project);
     }
 
-    /**
-     * Rewrite all APPLIED-rename originals in {@code content} with their suggested
-     * names using word-boundary regex. Called by ProjectService.readFile so every
-     * file the API serves (and every chunk the AI sees on /ask + /analyze) reflects
-     * the user's accepted renames.
-     *
-     * <p>Caveat: word-boundary substitution is not AST-aware. A class named {@code a}
-     * gets renamed wherever {@code \ba\b} matches, which can hit unrelated variables.
-     * The review-and-apply UX is the safety net; user can unapply if a rename
-     * causes problems.
-     */
-    /**
-     * Active rename map for a project: original → suggested. Returned in
-     * deterministic key order so callers building inverse maps don't have to
-     * worry about ambiguous collisions across calls. Used by the usage-index
-     * query path to translate between pre-index (raw) names and post-rename
-     * (displayed) names without forcing an index rebuild on every accepted rename.
-     */
+    /** The project's active renames, ready to apply. Load once per scan, not once per file. */
     @Transactional(readOnly = true)
-    public java.util.Map<String, String> activeRenameMap(UUID projectId) {
-        List<ProjectRename> applied = renameRepo.findByProjectIdAndStatus(projectId, RenameStatus.APPLIED);
-        java.util.Map<String, String> out = new java.util.LinkedHashMap<>(applied.size());
-        for (ProjectRename r : applied) {
-            out.put(r.getOriginal(), r.getSuggested());
-        }
-        return out;
+    public ContentRenamer renamer(UUID projectId) {
+        return new ContentRenamer(renameRepo.findByProjectIdAndStatus(projectId, RenameStatus.APPLIED));
     }
 
     /**
@@ -486,16 +513,10 @@ public class RenameService {
         return candidate;
     }
 
+    /** One-file form of {@link #renamer}; {@code path} is relative to the source root. */
     @Transactional(readOnly = true)
-    public String applyMapToContent(UUID projectId, String content) {
-        List<ProjectRename> applied = renameRepo.findByProjectIdAndStatus(projectId, RenameStatus.APPLIED);
-        if (applied.isEmpty()) return content;
-        String result = content;
-        for (ProjectRename r : applied) {
-            String pattern = "\\b" + Pattern.quote(r.getOriginal()) + "\\b";
-            result = result.replaceAll(pattern, Matcher.quoteReplacement(r.getSuggested()));
-        }
-        return result;
+    public String applyMapToContent(UUID projectId, String path, String content) {
+        return renamer(projectId).apply(path, content);
     }
 
     /**

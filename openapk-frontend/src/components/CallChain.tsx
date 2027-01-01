@@ -158,8 +158,8 @@ export function CallChain({
   return (
     <div className="space-y-3 p-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Call chain</h3>
-        <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+        <h3 className="text-[11px] font-semibold text-zinc-100">Call chain</h3>
+        <div className="flex items-center gap-2 text-[11px] text-zinc-400">
           <label className="flex items-center gap-1" title="How many levels in each direction">
             depth
             <input
@@ -168,7 +168,7 @@ export function CallChain({
               max={5}
               value={depth}
               onChange={e => setDepth(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
-              className="w-10 rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[10px] text-zinc-200"
+              className="w-10 rounded-sm border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[11px] text-zinc-200"
             />
           </label>
           <label className="flex items-center gap-1" title="Include matches in androidx, kotlin, com.google.* etc.">
@@ -179,7 +179,7 @@ export function CallChain({
             onClick={() => start && void build(start.file, start.line)}
             disabled={!start || busy !== null}
             title="Rebuild with current depth + SDKs settings"
-            className="rounded border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+            className="rounded-sm border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
           >
             {busy === 'build' ? '…' : '↻'}
           </button>
@@ -187,17 +187,17 @@ export function CallChain({
       </div>
 
       {error && (
-        <div className="rounded border border-red-900/60 bg-red-950/40 px-2 py-1 text-[11px] text-red-300">{error}</div>
+        <div className="rounded-sm border border-red-900/60 bg-red-950/40 px-2 py-1 text-[12px] text-red-300">{error}</div>
       )}
       {savedHint && (
-        <div className="rounded border border-emerald-900/60 bg-emerald-950/40 px-2 py-1 text-[11px] text-emerald-300">{savedHint}</div>
+        <div className="rounded-sm border border-emerald-900/60 bg-emerald-950/40 px-2 py-1 text-[12px] text-emerald-300">{savedHint}</div>
       )}
 
       {chain && (
         <>
-          <div className="rounded border border-purple-500/40 bg-zinc-950/60 p-2">
+          <div className="rounded-sm border border-purple-500/40 bg-zinc-950/60 p-2">
             <div className="flex items-baseline gap-2">
-              <span className="text-[9px] uppercase text-purple-300">ROOT</span>
+              <span className="text-[11px] text-purple-300">ROOT</span>
               <button
                 onClick={() => onOpenFile(chain.root.file, chain.root.line)}
                 className="truncate text-left font-mono text-xs text-zinc-200 hover:underline"
@@ -208,10 +208,10 @@ export function CallChain({
               </button>
             </div>
             {chain.rootNarration && (
-              <p className="mt-1 text-[11px] italic text-zinc-300">{chain.rootNarration}</p>
+              <p className="mt-1 text-[12px] italic text-zinc-300">{chain.rootNarration}</p>
             )}
             {chain.rootBody && (
-              <pre className="mt-1 max-h-40 overflow-auto rounded bg-black/40 p-1 font-mono text-[10px] leading-4 text-zinc-300">
+              <pre className="mt-1 max-h-40 overflow-auto rounded-sm bg-black/40 p-1 font-mono text-[11px] leading-4 text-zinc-300">
                 {chain.rootBody}
               </pre>
             )}
@@ -225,15 +225,15 @@ export function CallChain({
               onClick={() => void narrate()}
               disabled={busy !== null || !credentialId}
               title={!credentialId ? 'Pick a credential first' : 'Send the chain to the LLM for per-step narration'}
-              className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+              className="rounded-sm border border-zinc-700 bg-zinc-900 px-2 py-1 text-[12px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
             >
-              {busy === 'narrate' ? '… narrating' : '✨ Narrate with AI'}
+              {busy === 'narrate' ? 'Explaining…' : 'Explain with AI'}
             </button>
             <button
               onClick={() => void addToReport()}
               disabled={busy !== null}
               title="Append a new section to the project report with this chain"
-              className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+              className="rounded-sm border border-zinc-700 bg-zinc-900 px-2 py-1 text-[12px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
             >
               {busy === 'save' ? '… saving' : '＋ Add to report'}
             </button>
@@ -256,12 +256,12 @@ function ChainSection({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between">
-        <h4 className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">{title}</h4>
-        <span className="text-[10px] text-zinc-600">{hint}</span>
+        <h4 className="text-[11px] font-semibold text-zinc-100">{title}</h4>
+        <span className="text-[11px] text-zinc-600">{hint}</span>
       </div>
       <TruncationHint stats={stats} />
       {nodes.length === 0 ? (
-        <p className="text-[11px] text-zinc-500">None at this depth.</p>
+        <p className="text-[12px] text-zinc-500">None at this depth.</p>
       ) : (
         <ul className="space-y-1">
           {nodes.map(n => <NodeView key={`${n.method.file}:${n.method.line}`} node={n} depth={0} onOpenFile={onOpenFile} />)}
@@ -283,7 +283,7 @@ function TruncationHint({ stats }: { stats: ChildrenStats | undefined }) {
   if (!truncated && !sdkHidden) return null
   return (
     <p
-      className="text-[10px] text-amber-400/80"
+      className="text-[11px] text-amber-400/80"
       title={
         truncated
           ? `Showing ${stats.shown} of ${stats.totalCandidates} candidates. The walker capped fan-out to avoid noise on hot methods.`
@@ -312,7 +312,7 @@ function NodeView({
   const [open, setOpen] = useState(depth < 1)
   const hasChildren = node.children.length > 0
   return (
-    <li className="rounded border-l border-zinc-800 pl-2" style={{ marginLeft: depth * 6 }}>
+    <li className="rounded-sm border-l border-zinc-800 pl-2" style={{ marginLeft: depth * 6 }}>
       <div className="flex items-baseline gap-1">
         {hasChildren ? (
           <button onClick={() => setOpen(o => !o)} className="w-3 text-zinc-500 hover:text-zinc-200">
@@ -323,7 +323,7 @@ function NodeView({
         )}
         <button
           onClick={() => onOpenFile(node.method.file, node.method.line)}
-          className="truncate text-left font-mono text-[11px] text-zinc-200 hover:underline"
+          className="truncate text-left font-mono text-[12px] text-zinc-200 hover:underline"
           title={`${node.method.file}:${node.method.line}`}
         >
           {node.method.className}.<span className="text-purple-300">{node.method.name}</span>
@@ -331,10 +331,10 @@ function NodeView({
         </button>
       </div>
       {node.snippet && (
-        <pre className="ml-3 truncate font-mono text-[10px] text-zinc-500" title={node.snippet}>{node.snippet}</pre>
+        <pre className="ml-3 truncate font-mono text-[11px] text-zinc-500" title={node.snippet}>{node.snippet}</pre>
       )}
       {node.narration && (
-        <p className="ml-3 text-[11px] italic text-zinc-300">{node.narration}</p>
+        <p className="ml-3 text-[12px] italic text-zinc-300">{node.narration}</p>
       )}
       {open && hasChildren && (
         <>

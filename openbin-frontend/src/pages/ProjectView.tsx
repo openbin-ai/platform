@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
-import { Network } from 'lucide-react'
+import { Camera, Crop, Network, X } from 'lucide-react'
 import { useApi } from '@shared/api/client'
 import { canEdit, isOwner, type ProjectRole } from '@shared/api/collaborators'
 import { forkedFromHref } from '@shared/api/forkLink'
@@ -31,6 +31,9 @@ import { estimateCost } from '../lib/llmCost'
 import type { ProjectSample as ActiveSample } from '../api/samples'
 import { AddSampleModal, ADD_SAMPLE_EVENT } from '../components/AddSampleModal'
 import { MemoryMapPanel } from '../components/MemoryMapPanel'
+import { WorkbenchBar } from '../components/WorkbenchBar'
+import { PanelRail } from '@shared/components/PanelRail'
+import { PANEL_GROUPS, PANEL_GROUPS_NO_MEMORY, PANEL_TITLES, type SidePanelKind } from '../components/sidePanels'
 import { buildIndex, labelRegisters, EMPTY_MAP, type MemoryMap } from '@shared/api/memoryMap'
 
 // Identifier alphabet used to find function-name occurrences in both
@@ -320,10 +323,6 @@ type ProjectSummary = {
 }
 
 type ViewMode = 'pseudo' | 'disasm' | 'deobf'
-type SidePanelKind =
-  | 'xrefs' | 'chain' | 'network' | 'ask' | 'ai' | 'crypto'
-  | 'renames' | 'report' | 'gallery' | 'highlights'
-  | 'strings' | 'imports' | 'tools' | 'chat' | 'memory'
 // Tab in the LEFT sidebar (next to the Call Graph button). Default is the
 // existing function list; the rest are symbol-navigation views surfaced
 // from the v2 worker output. Lives on the LEFT because they share the
@@ -431,7 +430,12 @@ type AnalysisResponse = {
   outputTokens: number
 }
 
-export function ProjectView() {
+export function ProjectView({ name, strips }: {
+  /** Shown in the bar until the project itself has loaded. */
+  name: string
+  /** Bundle and sample tabs, between the bar and the panes. */
+  strips?: React.ReactNode
+}) {
   const { id = '' } = useParams<{ id: string }>()
   const api = useApi()
   // Multi-sample projects: ?sample=<id> switches the analysis source to one of
@@ -479,6 +483,8 @@ export function ProjectView() {
   const [view, setView] = useState<ViewMode>('pseudo')
   const [filter, setFilter] = useState('')
   const [sidePanel, setSidePanel] = useState<SidePanelKind>('ai')
+  const [rightOpen, setRightOpen] = useState<boolean>(() => window.localStorage.getItem(RIGHT_OPEN_KEY) !== '0')
+  const showPanel = useCallback((p: SidePanelKind) => { setSidePanel(p); setRightOpen(true) }, [])
   // Left-sidebar tab. Stays in URL-less local state because the user's
   // primary task is reading code; the tab choice doesn't deserve a route.
   const [leftTab, setLeftTab] = useState<LeftTab>('functions')
@@ -523,10 +529,10 @@ export function ProjectView() {
   const onScreenshotSaved = useCallback((url: string) => {
     setShot(null)
     setGalleryKey((k) => k + 1)
-    setSidePanel('gallery')
+    showPanel('gallery')
     const key = mediaKeyFromUrl(url)
     if (key) setHighlightPrompt(key)
-  }, [])
+  }, [showPanel])
 
   // Panel chrome — left collapsible, right collapsible + resizable. Initial
   // values come from localStorage so the layout survives a refresh; the
@@ -535,11 +541,6 @@ export function ProjectView() {
   const [leftOpen, setLeftOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true
     const v = window.localStorage.getItem(LEFT_OPEN_KEY)
-    return v === null ? true : v === '1'
-  })
-  const [rightOpen, setRightOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true
-    const v = window.localStorage.getItem(RIGHT_OPEN_KEY)
     return v === null ? true : v === '1'
   })
   const [rightWidth, setRightWidth] = useState<number>(() => {
@@ -940,27 +941,33 @@ export function ProjectView() {
     return () => window.removeEventListener('keydown', h)
   }, [goBack, goForward])
 
-  if (loading) {
-    return <CenteredMessage>Loading analysis…</CenteredMessage>
-  }
-  if (error) {
+  if (loading || error || !project || !analysis) {
+    // Same outer shape as the loaded page, so the strips keep their state and
+    // a broken sample can still be switched away from.
     return (
-      <CenteredMessage>
-        <div className="text-red-400">{error}</div>
-        <Link to="/" className="mt-4 inline-block text-xs text-purple-400 hover:underline">
-          ← Back to projects
-        </Link>
-      </CenteredMessage>
+      <ProjectRoleProvider role={project?.role ?? null}>
+      <div className="flex h-full flex-col bg-zinc-950 text-zinc-200">
+        <WorkbenchBar title={project?.name ?? name} titleTo={`/projects/${id}/overview`} />
+        {strips}
+        <div className="min-h-0 flex-1">
+          <CenteredMessage>
+            {loading ? 'Loading analysis…' : error ? <span className="text-red-400">{error}</span> : 'No data.'}
+          </CenteredMessage>
+        </div>
+      </div>
+      </ProjectRoleProvider>
     )
   }
-  if (!project || !analysis) {
-    return <CenteredMessage>No data.</CenteredMessage>
-  }
+
+  // An attached sample has no memory map; fall back rather than show nothing.
+  const hasMemory = !sampleId && !!baseAnalysis
+  const activePanel: SidePanelKind = sidePanel === 'memory' && !hasMemory ? 'ai' : sidePanel
 
   const gridCols =
     `${leftOpen ? leftWidth : RAIL_WIDTH}px ` +
     `minmax(0,1fr) ` +
-    `${rightOpen ? rightWidth : RAIL_WIDTH}px`
+    (rightOpen ? `min(${rightWidth}px,50vw) ` : '') +
+    'auto'
 
   return (
     <ProjectRoleProvider role={project.role ?? null}>
@@ -974,6 +981,7 @@ export function ProjectView() {
         onShare={() => setShareOpen(true)}
         onAddSample={() => setAddSampleOpen(true)}
       />
+      {strips}
       {addSampleOpen && (
         <AddSampleModal
           projectId={project.id}
@@ -1011,11 +1019,7 @@ export function ProjectView() {
             onResetWidth={() => setLeftWidth(LEFT_WIDTH_DEFAULT)}
           />
         ) : (
-          <PanelRail
-            side="left"
-            label="Symbols"
-            onExpand={() => setLeftOpen(true)}
-          />
+          <CollapsedSidebar onExpand={() => setLeftOpen(true)} />
         )}
         {listingTarget ? (
           <ListingPane
@@ -1055,39 +1059,37 @@ export function ProjectView() {
           }}
         />
         )}
-        {rightOpen ? (
-          <SidePanel
-            panel={sidePanel}
-            onPanelChange={setSidePanel}
-            projectId={id}
-            fn={selected}
-            analysis={analysis}
-            memory={sampleId || !baseAnalysis ? null : {
-              map: memoryMap,
-              onSaved: setMemoryMap,
-              functions: baseAnalysis.functions,
-              showNames: showRegisterNames,
-              onShowNames: (v: boolean) => {
-                setShowRegisterNames(v)
-                try { localStorage.setItem('openbin.memoryMap.showNames', v ? '1' : '0') } catch { /* private mode */ }
-              },
-            }}
-            fnByName={fnByName}
-            onSelect={selectFn}
-            onCollapse={() => setRightOpen(false)}
-            onStartResize={startResizeRight}
-            onRenameMutation={(newName) => void reload(newName)}
-            galleryKey={galleryKey}
-            selectedName={selectedName}
-            highlightsKey={highlightsKey}
-          />
-        ) : (
-          <PanelRail
-            side="right"
-            label="Inspector"
-            onExpand={() => setRightOpen(true)}
-          />
-        )}
+        <SidePanel
+          open={rightOpen}
+          panel={activePanel}
+          onPanelChange={showPanel}
+          projectId={id}
+          fn={selected}
+          analysis={analysis}
+          memory={!hasMemory || !baseAnalysis ? null : {
+            map: memoryMap,
+            onSaved: setMemoryMap,
+            functions: baseAnalysis.functions,
+            showNames: showRegisterNames,
+            onShowNames: (v: boolean) => {
+              setShowRegisterNames(v)
+              try { localStorage.setItem('openbin.memoryMap.showNames', v ? '1' : '0') } catch { /* private mode */ }
+            },
+          }}
+          fnByName={fnByName}
+          onSelect={selectFn}
+          onCollapse={() => setRightOpen(false)}
+          onStartResize={startResizeRight}
+          onRenameMutation={(newName) => void reload(newName)}
+          galleryKey={galleryKey}
+          selectedName={selectedName}
+          highlightsKey={highlightsKey}
+        />
+        <PanelRail
+          groups={hasMemory ? PANEL_GROUPS : PANEL_GROUPS_NO_MEMORY}
+          active={rightOpen ? activePanel : null}
+          onPick={(p) => { if (rightOpen && p === activePanel) setRightOpen(false); else showPanel(p) }}
+        />
       </div>
       {shot && (
         <ScreenshotModal
@@ -1108,7 +1110,7 @@ export function ProjectView() {
           onCreated={() => {
             setHighlightPrompt(null)
             setHighlightsKey((k) => k + 1)
-            setSidePanel('highlights')
+            showPanel('highlights')
           }}
         />
       )}
@@ -1122,40 +1124,23 @@ export function ProjectView() {
   )
 }
 
-/**
- * Thin rail rendered in place of a collapsed panel. A single chevron button
- * pointing into the work area expands the panel back; a vertical label
- * tells the user what tab they're staring at.
- *
- * The chevron faces the right way per-side: a collapsed *left* rail's
- * chevron points right (toward the code) so clicking it visually "pushes
- * open" rightward; the right rail's chevron points left.
- */
-function PanelRail({
-  side,
-  label,
-  onExpand,
-}: {
-  side: 'left' | 'right'
-  label: string
-  onExpand: () => void
-}) {
-  const borderClass =
-    side === 'left' ? 'border-r border-zinc-800' : 'border-l border-zinc-800'
+/** Thin strip standing in for the collapsed left sidebar. */
+function CollapsedSidebar({ onExpand }: { onExpand: () => void }) {
   return (
-    <aside className={`flex flex-col items-center py-2 ${borderClass}`}>
+    <aside className="flex flex-col items-center border-r border-zinc-800 py-2">
       <button
         onClick={onExpand}
-        title={`Expand ${label.toLowerCase()} panel`}
+        title="Expand symbols panel"
+        aria-label="Expand symbols panel"
         className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
       >
-        <span aria-hidden>{side === 'left' ? '›' : '‹'}</span>
+        <span aria-hidden>›</span>
       </button>
       <div
         className="mt-3 select-none text-[10px] uppercase tracking-widest text-zinc-600"
         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
       >
-        {label}
+        Symbols
       </div>
     </aside>
   )
@@ -1180,109 +1165,70 @@ function Header({
 }) {
   const callerIsOwner = isOwner(project.role)
   const callerCanEdit = canEdit(project.role)
+  const file = sample ?? project
+  const facts = [file.executableFormat, file.arch, `${functionCount.toLocaleString()} functions`].filter(Boolean)
+  const chip = 'shrink-0 text-xs text-zinc-400'
   return (
-    <header className="flex items-center gap-3 border-b border-zinc-800 px-4 py-2.5 text-sm">
-      <Link to={`/projects/${project.id}/overview`} className="text-zinc-500 hover:text-zinc-300" title="Project overview: description, members, samples, settings">
-        ← Project
-      </Link>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <div className="truncate font-medium text-zinc-100">{project.name}</div>
+    <WorkbenchBar
+      title={project.name}
+      titleTo={`/projects/${project.id}/overview`}
+      details={
+        <>
+          <span className="hidden truncate font-mono text-xs text-zinc-500 xl:inline" title={file.languageId ?? undefined}>
+            {facts.join(' · ')}
+          </span>
           {sample && (
             <span
-              className="shrink-0 rounded border border-amber-700/60 bg-amber-950/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-300"
-              title="Viewing an attached sample — renames, highlights, and the report belong to the primary sample"
+              className="max-w-[16ch] shrink-0 truncate text-xs text-amber-300"
+              title={`Viewing the attached sample ${sample.label}. Renames, highlights and the report belong to the primary sample.`}
             >
-              sample: {sample.label}
+              Sample: {sample.label}
             </span>
           )}
-          {project.role === 'VIEWER' && (
-            <span
-              className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-zinc-400"
-              title="View-only access on this project"
-            >
-              viewer
-            </span>
-          )}
-          {project.role === 'EDITOR' && (
-            <span
-              className="shrink-0 rounded border border-emerald-700/60 bg-emerald-900/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-300"
-              title="Shared with you — editor access"
-            >
-              editor
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 truncate text-xs text-zinc-500">
-          {(sample ? sample.executableFormat : project.executableFormat) ?? '—'} ·{' '}
-          {(sample ? sample.arch : project.arch) ?? 'arch unknown'} ·{' '}
-          {(sample ? sample.languageId : project.languageId) ?? '—'} · {functionCount} functions
+          {project.role === 'VIEWER' && <span className={chip} title="You have view-only access">View only</span>}
+          {project.role === 'EDITOR' && <span className={chip} title="Shared with you: you can edit">Editor</span>}
           {project.forkedFromId && (
-            <>
-              {' · '}
-              <Link to={forkedFromHref(project) ?? '#'} className="text-zinc-400 hover:text-amber-300" title="View the project this was forked from">
-                🍴 forked
-              </Link>
-            </>
+            <Link to={forkedFromHref(project) ?? '#'} className={`${chip} underline hover:text-zinc-100`} title="View the project this was forked from">
+              Forked
+            </Link>
           )}
-          {!!project.forkCount && project.forkCount > 0 && (
-            <span> · {project.forkCount} fork{project.forkCount === 1 ? '' : 's'}</span>
+          {!!project.forkCount && (
+            <span className={`${chip} hidden xl:inline`}>{project.forkCount} fork{project.forkCount === 1 ? '' : 's'}</span>
           )}
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <MembersBar projectId={project.id} />
-        {callerCanEdit && (
-          <button
-            onClick={onAddSample}
-            title="Add a sample to this project — move an existing project in, or decompile a new binary via the CLI"
-            className="rounded border border-amber-700/60 bg-amber-950/30 px-2 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-900/40"
-          >
-            ＋ Sample
-          </button>
-        )}
-        <button
-          onClick={onPickScreenshot}
-          title="Paste / drop / browse an image — saves to Gallery"
-          className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
-        >
-          📷
+        </>
+      }
+    >
+      <MembersBar projectId={project.id} />
+      <button onClick={onStartCapture} title="Capture part of the screen" aria-label="Capture part of the screen" className="wb-icon">
+        <Crop size={15} aria-hidden />
+      </button>
+      <button onClick={onPickScreenshot} title="Add a screenshot you already have" aria-label="Add a screenshot you already have" className="wb-icon">
+        <Camera size={15} aria-hidden />
+      </button>
+      <Link to={`/projects/${project.id}/overview`} className="wb-button" title="Description, members, samples and settings">
+        Overview
+      </Link>
+      {callerCanEdit && (
+        <button onClick={onAddSample} className="wb-button" title="Move an existing project in, or decompile a new binary with the CLI">
+          Add sample
         </button>
-        <button
-          onClick={onStartCapture}
-          title="Capture a region of the screen — saves to Gallery"
-          className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
-        >
-          📸
-        </button>
-        {callerIsOwner && (
+      )}
+      {callerIsOwner && (
+        <>
           <ProjectVisibilityToggle
             projectId={project.id}
             initialPublicReadAt={project.publicReadAt ?? null}
             accent="amber"
           />
-        )}
-        {callerIsOwner && (
-          <button
-            type="button"
-            onClick={onShare}
-            title="Invite collaborators to this project"
-            className="rounded border border-purple-700/60 bg-purple-950/30 px-3 py-1 text-[11px] font-medium text-purple-200 hover:bg-purple-900/40"
-          >
+          <button type="button" onClick={onShare} className="wb-button" title="Invite people to this project">
             Share
           </button>
-        )}
-        <Link
-          to={`/projects/${project.id}/report`}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open report in a new tab"
-          className="rounded border border-zinc-700 px-3 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
-        >
-          Report ↗
-        </Link>
-      </div>
-    </header>
+        </>
+      )}
+      <Link to={`/projects/${project.id}/report`} target="_blank" rel="noopener noreferrer" className="wb-button" title="Open the report in a new tab">
+        Report
+      </Link>
+    </WorkbenchBar>
   )
 }
 
@@ -3061,6 +3007,7 @@ function DeobfView({
 }
 
 function SidePanel({
+  open,
   panel,
   onPanelChange,
   projectId,
@@ -3076,6 +3023,9 @@ function SidePanel({
   highlightsKey,
   memory,
 }: {
+  // Closing only hides the panel: a running BINNY reply or an unsaved report
+  // draft has to survive it.
+  open: boolean
   panel: SidePanelKind
   onPanelChange: (p: SidePanelKind) => void
   projectId: string
@@ -3116,18 +3066,18 @@ function SidePanel({
   // means the Report + Gallery tabs (each ~1 round trip on mount) don't
   // fire their fetches until the user first opens them, matching the
   // openapk pattern.
-  const [activated, setActivated] = useState<Set<SidePanelKind>>(() => new Set([panel]))
+  const [activated, setActivated] = useState<ReadonlySet<SidePanelKind>>(new Set())
+  if (open && !activated.has(panel)) setActivated(new Set(activated).add(panel))
   // Bumped when BINNY pins a highlight, so the Highlights panel refetches.
   const [toolBump, setToolBump] = useState(0)
-  useEffect(() => {
-    setActivated((prev) => (prev.has(panel) ? prev : new Set([...prev, panel])))
-  }, [panel])
   return (
-    <aside className="relative flex min-h-0 flex-col border-l border-zinc-800">
+    <aside
+      aria-label={PANEL_TITLES[panel]}
+      className={`relative min-h-0 min-w-0 flex-col border-l border-zinc-800 ${open ? 'flex' : 'hidden'}`}
+    >
       {/* Resize handle — invisible 6px column on the leftmost edge with a
           col-resize cursor. Hovering paints a thin purple line so users
-          know it's grabbable. Sits above the tab strip with z-20 so the
-          tab buttons don't eat the mousedown. */}
+          know it's grabbable. */}
       <div
         onMouseDown={onStartResize}
         title="Drag to resize"
@@ -3135,62 +3085,15 @@ function SidePanel({
       >
         <div className="h-full w-px bg-transparent group-hover:bg-purple-500/60" />
       </div>
-      <div className="flex items-center border-b border-zinc-800 text-xs">
-        <div className="flex min-w-0 flex-1 overflow-x-auto whitespace-nowrap">
-          <SideTab active={panel === 'ai'} onClick={() => onPanelChange('ai')}>
-            AI Analysis
-          </SideTab>
-          <SideTab active={panel === 'xrefs'} onClick={() => onPanelChange('xrefs')}>
-            Xrefs
-          </SideTab>
-          <SideTab active={panel === 'chain'} onClick={() => onPanelChange('chain')}>
-            Chain
-          </SideTab>
-          <SideTab active={panel === 'network'} onClick={() => onPanelChange('network')}>
-            Network
-          </SideTab>
-          <SideTab active={panel === 'ask'} onClick={() => onPanelChange('ask')}>
-            BINNY
-          </SideTab>
-          <SideTab active={panel === 'crypto'} onClick={() => onPanelChange('crypto')}>
-            Crypto
-          </SideTab>
-          <SideTab active={panel === 'renames'} onClick={() => onPanelChange('renames')}>
-            Renames
-          </SideTab>
-          <SideTab active={panel === 'report'} onClick={() => onPanelChange('report')}>
-            Report
-          </SideTab>
-          <SideTab active={panel === 'gallery'} onClick={() => onPanelChange('gallery')}>
-            Gallery
-          </SideTab>
-          <SideTab active={panel === 'highlights'} onClick={() => onPanelChange('highlights')}>
-            Highlights
-          </SideTab>
-          <SideTab active={panel === 'strings'} onClick={() => onPanelChange('strings')}>
-            Strings
-          </SideTab>
-          <SideTab active={panel === 'imports'} onClick={() => onPanelChange('imports')}>
-            Imports
-          </SideTab>
-          {memory && (
-            <SideTab active={panel === 'memory'} onClick={() => onPanelChange('memory')}>
-              Memory
-            </SideTab>
-          )}
-          <SideTab active={panel === 'chat'} onClick={() => onPanelChange('chat')}>
-            Chat
-          </SideTab>
-          <SideTab active={panel === 'tools'} onClick={() => onPanelChange('tools')}>
-            Tools
-          </SideTab>
-        </div>
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-zinc-800 pl-3 pr-1.5">
+        <h2 className="text-[13px] font-semibold text-zinc-100">{PANEL_TITLES[panel]}</h2>
         <button
           onClick={onCollapse}
-          title="Collapse inspector panel"
-          className="shrink-0 px-2 py-1.5 text-zinc-500 hover:text-zinc-100"
+          title="Close panel"
+          aria-label="Close panel"
+          className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-100"
         >
-          <span aria-hidden>›</span>
+          <X size={15} aria-hidden />
         </button>
       </div>
       {/* Each panel is wrapped in a `hidden`-toggled div so its internal
@@ -3325,27 +3228,6 @@ function SidePanel({
         )}
       </div>
     </aside>
-  )
-}
-
-function SideTab({
-  children,
-  active,
-  onClick,
-}: {
-  children: React.ReactNode
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex-1 border-r border-zinc-800 px-2 py-1.5 last:border-r-0 ${
-        active ? 'bg-zinc-900 text-purple-300' : 'text-zinc-500 hover:text-zinc-300'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 

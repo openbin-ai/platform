@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/Markdown'
-import { API_BASE, useApi } from '@shared/api/client'
+import { API_BASE, ApiError, useApi } from '@shared/api/client'
+import { usePageMeta } from '@shared/seo/usePageMeta'
 import { HighlightsPanel } from '@shared/components/HighlightsPanel'
 import { ForkButton } from '@shared/components/ForkButton'
 import { AuthenticatedImg } from '../components/AuthenticatedImg'
@@ -36,20 +37,36 @@ export function PublicProject() {
   const [summary, setSummary] = useState<PublicSummary | null>(null)
   const [report, setReport] = useState<PublicReport | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
 
   useEffect(() => {
     if (!id) return
     let cancelled = false
     setError(null)
+    setMissing(false)
     api<PublicSummary>(`/api/public/projects/${id}`)
       .then((s) => { if (!cancelled) setSummary(s) })
-      .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load project') })
+      .catch((e: unknown) => {
+        if (cancelled) return
+        setError(e instanceof Error ? e.message : 'Failed to load project')
+        setMissing(e instanceof ApiError && e.status === 404)
+      })
     // Report is best-effort — a public project may have no report yet.
     api<PublicReport>(`/api/public/projects/${id}/report`)
       .then((r) => { if (!cancelled) setReport(r) })
       .catch(() => { /* leave null */ })
     return () => { cancelled = true }
   }, [api, id])
+
+  usePageMeta(
+    missing
+      ? { title: 'Project unavailable | OpenBin', noindex: true }
+      : summary && {
+          title: `${summary.name} | OpenBin`,
+          description: `Public reverse engineering project for ${summary.originalFilename} on OpenBin: report, highlights and file details.`,
+          canonical: `/public/projects/${summary.id}`,
+        },
+  )
 
   if (error) {
     return (

@@ -7,7 +7,7 @@ const STORAGE_KEY = 'openbin.sampleGuide.dismissed.v1'
 
 const STEPS: { title: string; detail: string }[] = [
   { title: 'Open a function', detail: 'Pick one under Funcs on the left. The pseudocode opens in the middle.' },
-  { title: 'Search the strings', detail: 'Open the Strings tab on the right and click a hit to jump to where it is used.' },
+  { title: 'Search the strings', detail: 'Open Strings on the right and click a hit to jump to where it is used.' },
   { title: 'Rename something', detail: 'Hit Rename on a function once you know what it does. The name follows it everywhere.' },
   { title: 'Ask BINNY', detail: 'Open the BINNY tab and ask what a function does. This one needs your model key.' },
 ]

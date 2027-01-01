@@ -93,6 +93,7 @@ public class NetworkService {
         if (!Files.isDirectory(root)) return List.of();
 
         List<NetworkHit> hits = new ArrayList<>();
+        var renamer = renameService.renamer(projectId);
         try (Stream<Path> walk = Files.walk(root)) {
             Iterator<Path> iter = walk.filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().endsWith(".java"))
@@ -105,7 +106,7 @@ public class NetworkService {
                 try {
                     if (Files.size(p) > MAX_FILE_BYTES) continue;
                     String content = Files.readString(p, StandardCharsets.UTF_8);
-                    content = renameService.applyMapToContent(projectId, content);
+                    content = renamer.apply(rel, content);
                     String[] lines = content.split("\n", -1);
 
                     for (int i = 0; i < lines.length && hits.size() < MAX_HITS; i++) {

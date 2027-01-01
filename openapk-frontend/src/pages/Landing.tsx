@@ -44,15 +44,15 @@ export function Landing() {
         />
       </div>
 
-      {/* Announcement bar: the BINNY beta. Mirrors the openbin.ai landing's
-          BinnyAnnounceBar; links down to the install block on this page. */}
+      {/* Announcement bar: the rebuilt research blog. Mirrors the openbin.ai
+          landing's announce bar; links down to the blog block on this page. */}
       <a
-        href="#binny"
+        href="#blog"
         className="relative z-20 block border-b border-purple-500/30 bg-purple-500/10 px-4 py-2 text-center text-sm text-purple-200 backdrop-blur transition hover:bg-purple-500/20"
       >
-        <span className="font-semibold text-purple-100">BINNY is open source.</span> An agent harness for
-        reverse engineering that runs on any model, including local ones.{' '}
-        <span className="underline decoration-purple-400/50 underline-offset-2">See it</span>
+        <span className="font-semibold text-purple-100">The blog is rebuilt.</span> Image paste, autosaved
+        drafts, tags, share previews and RSS. Posts now sit in the community feed.{' '}
+        <span className="underline decoration-purple-400/50 underline-offset-2">See what changed</span>
       </a>
 
       <header className="relative z-30 flex items-center justify-between px-6 py-5 sm:px-10">
@@ -66,6 +66,9 @@ export function Landing() {
               accent so it stands out from plain text links. */}
           <Link to="/docs" className="hidden text-zinc-400 hover:text-zinc-200 sm:inline">
             Docs
+          </Link>
+          <Link to="/blog" className="hidden text-zinc-400 hover:text-zinc-200 sm:inline">
+            Blog
           </Link>
           <Link
             to="/community"
@@ -82,7 +85,7 @@ export function Landing() {
             Source
           </a>
           <a
-            href="https://discord.gg/HQsCZBHXwc"
+            href="https://discord.gg/qTu9NFFnjs"
             target="_blank"
             rel="noopener noreferrer"
             className="hidden text-zinc-400 hover:text-zinc-200 sm:inline"
@@ -121,6 +124,9 @@ export function Landing() {
             <Link to="/docs" onClick={() => setMenuOpen(false)} className="py-2.5 text-zinc-300 hover:text-zinc-100">
               Docs
             </Link>
+            <Link to="/blog" onClick={() => setMenuOpen(false)} className="py-2.5 text-zinc-300 hover:text-zinc-100">
+              Blog
+            </Link>
             <Link to="/community" onClick={() => setMenuOpen(false)} className="inline-flex items-center gap-1.5 py-2.5 text-purple-200 hover:text-purple-100">
               <Star aria-hidden className="h-3.5 w-3.5" /> Community
             </Link>
@@ -134,7 +140,7 @@ export function Landing() {
               Source
             </a>
             <a
-              href="https://discord.gg/HQsCZBHXwc"
+              href="https://discord.gg/qTu9NFFnjs"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMenuOpen(false)}
@@ -278,6 +284,38 @@ export function Landing() {
               <a href="https://github.com/openbin-ai/binny" target="_blank" rel="noopener noreferrer" className="text-purple-300 underline-offset-4 hover:underline">github.com/openbin-ai/binny</a>.
               {' '}How to use it: <Link to="/docs/binny" className="text-purple-300 underline-offset-4 hover:underline">BINNY docs</Link>.
             </p>
+          </div>
+        </section>
+
+        <section id="blog" className="mx-auto max-w-4xl scroll-mt-20 px-6 pb-20">
+          <div className="rounded-lg border border-purple-500/40 bg-zinc-950/85 p-6 sm:p-8">
+            <p className="mb-2 font-mono text-xs uppercase tracking-[0.25em] text-purple-300">New · research blog</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-50">
+              Write up what you found, next to the project it came from.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-zinc-200">
+              The blog is rebuilt from your feedback, and it is now shared between
+              OpenAPK and OpenBin. Markdown with a formatting toolbar, images you
+              paste or drop straight in, drafts that save themselves, cover
+              images and tags. Embed a project, a report or a hash and readers
+              get a live card. Every post has a share link with a proper preview
+              and an RSS feed, and posts show up in the community feed next to
+              published projects.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                to="/blog/new"
+                className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500"
+              >
+                Write a post
+              </Link>
+              <Link
+                to="/blog"
+                className="rounded-md border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-200 hover:border-purple-400 hover:text-zinc-50"
+              >
+                Read the blog
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -472,7 +510,7 @@ export function Landing() {
             <span aria-hidden>·</span>
             <a href="https://github.com/openbin-ai/platform" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">Source</a>
             <span aria-hidden>·</span>
-            <a href="https://discord.gg/HQsCZBHXwc" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">Discord</a>
+            <a href="https://discord.gg/qTu9NFFnjs" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300">Discord</a>
             <span aria-hidden>·</span>
             <a href="mailto:husam@openbin.ai" className="hover:text-zinc-300">Contact</a>
             <span aria-hidden>·</span>

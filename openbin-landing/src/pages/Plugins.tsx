@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { PageHero } from '../components/ui'
 import { AccessBadge, Notice, OfficialBadge, PluginIcon } from '../components/plugins'
+import { PAGES } from '../lib/pages'
 import { usePageMeta } from '../lib/usePageMeta'
 import { inOrder, platformNames, usePublicApi, type PluginPage, type PluginSummary } from '../lib/plugins'
 import { links } from '../site'
@@ -16,11 +17,7 @@ const button =
   'rounded-md border border-zinc-700 bg-zinc-900/60 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function Plugins() {
-  usePageMeta(
-    'BINNY plugins: give the agent new hardware and tools | OpenBin',
-    'Browse free plugins for BINNY, the open source reverse-engineering agent. Each one adds tools, skills and sometimes a new crew member.',
-    '/plugins',
-  )
+  usePageMeta(PAGES.plugins)
   // The URL holds the search, so a result list can be shared and Back works.
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''

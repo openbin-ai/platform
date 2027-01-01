@@ -4,6 +4,7 @@ import ai.openapk.core.auth.User;
 import ai.openapk.core.projects.Project;
 import ai.openapk.core.projects.ProjectAccessGuard;
 import ai.openapk.core.projects.storage.ProjectStorage;
+import ai.openapk.core.renames.RenameService;
 import ai.openapk.core.search.dto.SearchHit;
 import ai.openapk.core.util.SdkPaths;
 import org.slf4j.Logger;
@@ -23,7 +24,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Stream;
@@ -57,10 +57,12 @@ public class SearchService {
 
     private final ProjectAccessGuard guard;
     private final ProjectStorage storage;
+    private final RenameService renames;
 
-    public SearchService(ProjectAccessGuard guard, ProjectStorage storage) {
+    public SearchService(ProjectAccessGuard guard, ProjectStorage storage, RenameService renames) {
         this.guard = guard;
         this.storage = storage;
+        this.renames = renames;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +88,7 @@ public class SearchService {
         int cap = Math.max(1, Math.min(limit <= 0 ? DEFAULT_LIMIT : limit, MAX_LIMIT));
         List<SearchHit> hits = new ArrayList<>();
 
+        var renamer = renames.renamer(projectId);
         try (Stream<Path> walk = Files.walk(root)) {
             Iterator<Path> iter = walk.filter(Files::isRegularFile)
                     .filter(p -> isTextFile(p.getFileName().toString()))
@@ -100,9 +103,10 @@ public class SearchService {
                     String rel = root.relativize(p).toString().replace('\\', '/');
                     for (int i = 0; i < lines.size() && hits.size() < cap; i++) {
                         String line = lines.get(i);
-                        Matcher m = pattern.matcher(line);
-                        if (m.find()) {
-                            hits.add(new SearchHit(rel, i + 1, snippet(line)));
+                        // Match the names on screen as well as the originals.
+                        String shown = renamer.isEmpty() ? line : renamer.apply(rel, line);
+                        if (pattern.matcher(line).find() || pattern.matcher(shown).find()) {
+                            hits.add(new SearchHit(rel, i + 1, snippet(shown)));
                         }
                     }
                 } catch (MalformedInputException e) {

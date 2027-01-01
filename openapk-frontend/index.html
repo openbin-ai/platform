@@ -27,7 +27,9 @@
     <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="generator" content="Vite + React" />
     <meta name="rating" content="general" />
-    <link rel="canonical" href="https://openapk.ai/" />
+    <!-- No canonical, og:url or twitter:url here: this file answers every URL
+         without its own page, so they would all claim to be the home page.
+         shared/seo adds them per route. -->
 
     <!-- =================================================================
          Icons / PWA
@@ -39,16 +41,13 @@
 
     <!-- =================================================================
          Open Graph (Facebook, LinkedIn, Discord, Slack)
-         og-image.png is a 1200x630 social card - drop one in /public/ before
-         shipping or these previews will 404. The meta tags are wired so the
-         moment the asset lands, every link unfurl just works.
+         The image is the project-wide card on openbin.ai.
          ================================================================= -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OpenAPK.ai" />
-    <meta property="og:url" content="https://openapk.ai/" />
     <meta property="og:title" content="OpenAPK — Free AI APK Decompiler &amp; Android Reverse Engineering" />
     <meta property="og:description" content="OpenAPK — part of The Open Binary Project (OpenBin). Free, open-source, AI-powered Android reverse engineering. Decompile APKs online with JADX, IDE-style source navigation, crypto auto-recreate, MAR/VRR reports with your own LLM." />
-    <meta property="og:image" content="https://openapk.ai/og-image.png" />
+    <meta property="og:image" content="https://openbin.ai/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="OpenAPK.ai - Agent-native Android reverse engineering" />
@@ -58,10 +57,9 @@
          Twitter / X Card
          ================================================================= -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://openapk.ai/" />
     <meta name="twitter:title" content="OpenAPK — Free AI APK Decompiler &amp; Android Reverse Engineering" />
     <meta name="twitter:description" content="OpenAPK — part of The Open Binary Project (OpenBin). Free, open-source, AI-powered Android RE. JADX decompile + an agent that reads decompiled code the way you would. Cloud-based and collaborative." />
-    <meta name="twitter:image" content="https://openapk.ai/og-image.png" />
+    <meta name="twitter:image" content="https://openbin.ai/og-image.png" />
     <meta name="twitter:image:alt" content="OpenAPK.ai - Agent-native Android reverse engineering" />
 
     <!-- =================================================================

@@ -2,6 +2,7 @@ import { Children, isValidElement, useEffect, useState, type ReactNode } from 'r
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { createSlugger } from '@shared/api/headings'
+import { rehypeBlockLines } from '@shared/api/scrollSync'
 import { EMBED_HOSTS, embedForLink, embedForText, type Embed } from '@shared/api/embeds'
 import { EmbedCard } from '@shared/blog/BlogEmbeds'
 import { HIGHLIGHT_LANGS, langFromClassName, type HighlightLang } from '@shared/api/markdownLang'
@@ -125,6 +126,7 @@ export function Markdown({
   img,
   anchors = false,
   embeds = false,
+  onBlocks,
 }: {
   children: string
   img?: (props: { src?: string; alt?: string }) => ReactNode
@@ -135,6 +137,8 @@ export function Markdown({
   anchors?: boolean
   /** Bare project/report links and SHA-256 lines become cards (blog posts). */
   embeds?: boolean
+  /** Source line of each top-level block, for the editor's scroll sync. */
+  onBlocks?: (lines: number[]) => void
 }) {
   const hosts = embeds && typeof window !== 'undefined'
     ? [...EMBED_HOSTS, window.location.host.toLowerCase()]
@@ -156,6 +160,7 @@ export function Markdown({
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      rehypePlugins={onBlocks ? [[rehypeBlockLines, onBlocks]] : []}
       components={{
         ...headingComponents,
         ...(embeds ? {
